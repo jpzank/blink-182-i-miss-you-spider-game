@@ -1,11 +1,11 @@
 import * as T from './vendor/three.module.js';
-import {createSpider} from './spider.js?v=16';
-import {loadMusicians,loadFurniture} from './musicians.js?v=16';
-import {createAlcove} from './alcove.js?v=16';
-import {createGarden} from './garden.js?v=16';
-import {mergeStatic} from './batch.js?v=16';
-import {createInterior} from './interior.js?v=16';
-import {NODES} from './rules.js?v=16';
+import {createSpider} from './spider.js?v=17';
+import {loadMusicians,loadFurniture} from './musicians.js?v=17';
+import {createAlcove} from './alcove.js?v=17';
+import {createGarden} from './garden.js?v=17';
+import {mergeStatic} from './batch.js?v=17';
+import {createInterior} from './interior.js?v=17';
+import {NODES} from './rules.js?v=17';
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 // Calf skin that has been played: darker toward the hoop, pale and scuffed where the beater lands.
 function skinTexture(){const c=document.createElement('canvas');c.width=c.height=512;const a=c.getContext('2d');let seed=7;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
@@ -148,5 +148,5 @@ export async function makeWorld(scene){
  const {x,y,z,r}=garden.pond,solids=[{type:'cylinder',c:[x,y-.2,z],r,half:.2,axis:1,surface:'water'},...garden.colliders.filter(c=>!['wall','railing'].includes(c.kind)).map(c=>({...c,surface:{trunk:'wood',branch:'wood',hedge:'leaf'}[c.kind]||'stone'})),...interior.colliders];
  return {solids,ready:Promise.all([band.ready,furniture,alcove.ready]),bedField:alcove.bedField,nodes,interior,garden,companion,greet,cat,bird:garden.bird,thread,spider,
   // t follows the song and may jump; dt is always the real frame time.
-  update(t,collected,{dt=0,camera,reduced=false}={}){band.update(t);garden.update(t,dt,{camera});alcove.update(t);companion.userData.animate(t);interior.update(t,dt,{cameraPos:camera?.position,collected,reduced});}};
+  update(t,collected,{dt=0,camera,reduced=false}={}){band.update(t,camera);garden.update(t,dt,{camera});alcove.update(t);companion.userData.animate(t);interior.update(t,dt,{cameraPos:camera?.position,collected,reduced});}};
 }

@@ -1,11 +1,11 @@
 import * as T from './vendor/three.module.js';
-import {createScore,catchMoth,addThread,addDodge,addCaught,comboLeft,tick,finalize,dayNumber,dailySeed,loadRecords,saveRecords,applyResult,nextGoal,shareText,inChorus,CHORUS,POINTS} from './score.js?v=16';
-import {createMoths} from './moths.js?v=16';
-import {createCat,stepCat,catHud,catPush} from './cat.js?v=16';
-import {createDeeds} from './deeds.js?v=16';
-import {createCoach} from './coach.js?v=16';
-import {moodFor} from './moods.js?v=16';
-import {CYCLE_SECONDS,refillSilk} from './rules.js?v=16';
+import {createScore,catchMoth,addThread,addDodge,addCaught,comboLeft,tick,finalize,dayNumber,dailySeed,loadRecords,saveRecords,applyResult,nextGoal,shareText,inChorus,CHORUS,POINTS} from './score.js?v=17';
+import {createMoths} from './moths.js?v=17';
+import {createCat,stepCat,catHud,catPush} from './cat.js?v=17';
+import {createDeeds} from './deeds.js?v=17';
+import {createCoach} from './coach.js?v=17';
+import {moodFor} from './moods.js?v=17';
+import {CYCLE_SECONDS,refillSilk} from './rules.js?v=17';
 // One night in the house: what the spider hunts, what hunts the spider, and
 // what is remembered in the morning. Movement and the three threads live in game.js.
 const storage=()=>localStorage,DODGES=6,clamp=v=>Math.max(0,Math.min(1,v));

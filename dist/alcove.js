@@ -1,9 +1,10 @@
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {RoundedBoxGeometry} from './vendor/addons/geometries/RoundedBoxGeometry.js';
-import {bindCat} from './cat.js?v=16';
-import {fieldFromTriangles} from './solids.js?v=16';
-import {mergeStatic,cullPosed} from './batch.js?v=16';
+import {bindCat} from './cat.js?v=17';
+import {fieldFromTriangles} from './solids.js?v=17';
+import {mergeStatic,cullPosed} from './batch.js?v=17';
+import {track,arrived} from './progress.js?v=17';
 
 // The reclining scene lives beside the salon window, within the existing map.
 // Its cover trails onto the floor so a spider can climb up to the mattress.
@@ -66,8 +67,8 @@ export function createAlcove(scene,materials,walkables,flame){
  const women=new T.Group();women.name='Duas mulheres reclinadas';women.position.set(8.5,1.25,8.4);scene.add(women);
  const cat=new T.Group();cat.name='Gato sem pelos';cat.position.set(4.15,.04,4.9);cat.rotation.y=-.85;scene.add(cat);
  const ready=Promise.all([
-  loader.loadAsync('./models/reclining-women-v6.glb').then(gltf=>{finish(gltf.scene);women.add(gltf.scene);gltf.scene.traverse(o=>{if(o.isMesh)walkables.push(o);});const mixer=new T.AnimationMixer(gltf.scene);gltf.animations.forEach(a=>mixer.clipAction(a).play());mixer.setTime(0);cullPosed(gltf.scene);mixers.push(mixer);}),
-  loader.loadAsync('./models/sphynx-v7.glb').then(gltf=>{finish(gltf.scene);cat.add(gltf.scene);const actor=cat.userData.actor=bindCat(cat,gltf.scene,gltf.animations[0]);actor.idle(0);cullPosed(gltf.scene,1.9);})
+  loader.loadAsync('./models/reclining-women-v6.glb',track('women')).then(gltf=>{arrived('women');finish(gltf.scene);women.add(gltf.scene);gltf.scene.traverse(o=>{if(o.isMesh)walkables.push(o);});const mixer=new T.AnimationMixer(gltf.scene);gltf.animations.forEach(a=>mixer.clipAction(a).play());mixer.setTime(0);cullPosed(gltf.scene);mixers.push(mixer);}),
+  loader.loadAsync('./models/sphynx-v7.glb',track('sphynx')).then(gltf=>{arrived('sphynx');finish(gltf.scene);cat.add(gltf.scene);const actor=cat.userData.actor=bindCat(cat,gltf.scene,gltf.animations[0]);actor.idle(0);cullPosed(gltf.scene,1.9);})
  ]);
  // Soft shapes the spider can walk over, seen from above once everything loaded.
  function bedField(){const soft=[];root.traverse(o=>{if(o.isMesh)soft.push(o);});women.traverse(o=>{if(o.isMesh)soft.push(o);});scene.updateMatrixWorld(true);

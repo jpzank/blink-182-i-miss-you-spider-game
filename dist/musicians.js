@@ -1,14 +1,15 @@
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
-import {skin,eye,hairCards} from './skin.js?v=16';
-import {cullPosed} from './batch.js?v=16';
+import {skin,eye,hairCards} from './skin.js?v=17';
+import {cullPosed} from './batch.js?v=17';
+import {track,arrived} from './progress.js?v=17';
 // Strand cards share one neutral texture; each musician's hair colour is applied here.
 const HAIR={'Mark Hoppus hair':'#3a3330','Tom DeLonge hair':'#3d3330','Travis Barker hair':'#262322'};
 // Eight-beat performance loops share the video clock. Each singer has an
 // independent, restrained jaw/neck gesture in his sections of the clip.
 export function loadMusicians(scene){
- let mixer;const singers=[];
- const ready=new GLTFLoader().loadAsync('./models/musicians-v6.glb').then(gltf=>{
+ let mixer;const singers=[],edges=[],stage=new T.Vector3(0,2,-7);
+ const ready=new GLTFLoader().loadAsync('./models/musicians-v6.glb',track('musicians')).then(gltf=>{arrived('musicians');
   const root=gltf.scene;root.name='Mark, Tom e Travis';
   root.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;
    const mats=Array.isArray(o.material)?o.material:[o.material];
@@ -29,7 +30,7 @@ export function loadMusicians(scene){
   for(const o of cards){
    o.userData.noSSAO=true;o.material.alphaTest=Math.max(o.material.alphaTest,.5);
    const edge=o.clone();edge.material=o.material.clone();Object.assign(edge.material,{alphaTest:.04,transparent:true,depthWrite:false});
-   edge.castShadow=false;edge.userData.noSSAO=true;o.parent.add(edge);
+   edge.castShadow=false;edge.userData.noSSAO=true;o.parent.add(edge);edges.push(edge);
   }
   for(const [role,start,end] of [['Bassist',28,79],['Guitarist',80,219]]){
    const rig=root.getObjectByName(role);let jaw,neck;
@@ -38,7 +39,8 @@ export function loadMusicians(scene){
   }
   scene.add(root);mixer=new T.AnimationMixer(root);gltf.animations.forEach(c=>mixer.clipAction(c).play());mixer.setTime(0);cullPosed(root);return root;
  });
- return {ready,update(t){if(!mixer)return;mixer.setTime(t*1.0083333);const cycle=((t%229)+229)%229;
+ // Soft hair edges are thinner than a pixel from across the hall; there the core is enough.
+ return {ready,update(t,camera){if(!mixer)return;const near=!camera||camera.position.distanceTo(stage)<8;for(const e of edges)e.visible=near;mixer.setTime(t*1.0083333);const cycle=((t%229)+229)%229;
   for(const {jaw,neck,start,end} of singers){const active=cycle>start&&cycle<end;
    if(active){const syllable=Math.max(0,Math.sin(t*8.1)+.35*Math.sin(t*13.7));jaw.rotateX(.10*syllable);if(neck)neck.rotateX(-.022*syllable);}
   }

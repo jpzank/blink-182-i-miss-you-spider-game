@@ -1,18 +1,19 @@
 import * as T from './vendor/three.module.js';
 import {RoomEnvironment} from './vendor/addons/environments/RoomEnvironment.js';
-import {makeWorld} from './world.js?v=16';
-import {ClipMusic} from './music.js?v=16';
-import {Solids,mansionSolids,furnitureSolids,bedSolids} from './solids.js?v=16';
-import {Crawler,HEIGHT,SILK_RANGE,ZIP_SPEED} from './crawler.js?v=16';
-import {createLegs} from './legs.js?v=16';
-import {createSilk} from './silk.js?v=16';
-import {createInput} from './input.js?v=16';
-import {createPipeline} from './render.js?v=16';
-import {createHud,showEnding,showDeeds} from './hud.js?v=16';
-import {createNight} from './night.js?v=16';
-import {bindSettings} from './settings.js?v=16';
-import {Sfx} from './sfx.js?v=16';
-import {CYCLE_SECONDS,NODES,HOME,createState,connect,birdBlocking,canFinish,formatTime,createSilkSupply,useSilk,refillSilk} from './rules.js?v=16';
+import {makeWorld} from './world.js?v=17';
+import {ClipMusic} from './music.js?v=17';
+import {Solids,mansionSolids,furnitureSolids,bedSolids} from './solids.js?v=17';
+import {Crawler,HEIGHT,SILK_RANGE,ZIP_SPEED} from './crawler.js?v=17';
+import {createLegs} from './legs.js?v=17';
+import {createSilk} from './silk.js?v=17';
+import {createInput} from './input.js?v=17';
+import {createPipeline} from './render.js?v=17';
+import {createHud,showEnding,showDeeds} from './hud.js?v=17';
+import {onProgress} from './progress.js?v=17';
+import {createNight} from './night.js?v=17';
+import {bindSettings} from './settings.js?v=17';
+import {Sfx} from './sfx.js?v=17';
+import {CYCLE_SECONDS,NODES,HOME,createState,connect,birdBlocking,canFinish,formatTime,createSilkSupply,useSilk,refillSilk} from './rules.js?v=17';
 const $=s=>document.querySelector(s),canvas=$('#world'),state=createState(),music=new ClipMusic(),sfx=new Sfx(),coarse=matchMedia('(pointer:coarse)').matches;
 const settings={steady:matchMedia('(prefers-reduced-motion:reduce)').matches,effects:true,capture:true,sensitivity:1},reduced=()=>settings.steady,hud=createHud({reduced}),toast=hud.toast;
 
@@ -81,7 +82,9 @@ function start(){
  toast(night.opening()||'You are the spider. Walk up any wall, or click to shoot silk and fly to it.',5500);
 }
 // On a short touch screen the video would sit on top of the Silk and Jump buttons.
+// On a short phone the video would sit on the buttons; the song plays on without the picture.
 function clearControls(){if(coarse&&innerHeight<700)music.setPanelVisible(false);}
+clearControls();
 function pause(){if(playing()){setPhase('paused');showDeeds(night.deeds,s=>silk.dye(s.color));$('#resume').focus({preventScroll:true});}}
 function resume(){sfx.unlock();setPhase('playing');input.lock();}
 $('#start').onclick=start;$('#restart').onclick=start;$('#again').onclick=start;$('#pause').onclick=pause;$('#resume').onclick=resume;
@@ -167,5 +170,6 @@ function frame(now){requestAnimationFrame(frame);const elapsed=now-last;let dt=M
  ambience(dt);const {flicker}=world.interior;fireplace.intensity=65*flicker.fire;chandelier.intensity=85*flicker.chandelier;pipeline.render(dt);if(playing()&&++frameCount%3===0)updateHUD();}
 function resize(){FOV=view.fov=baseFov();camera.fov=FOV;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();pipeline.setSize(innerWidth,innerHeight);stale=true;input.reset();if(playing())clearControls();}window.addEventListener('resize',resize);
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();$('#error-message').textContent='The graphics connection was lost. Reopen the mansion to continue.';$('#error').hidden=false});
+onProgress(p=>{const b=$('#start');if(!b.disabled)return;b.style.setProperty('--loaded',p);b.firstElementChild.textContent=p<1?`Preparing the mansion ${Math.round(p*100)}%`:'Lighting the candles';});
 world.ready.then(async()=>{solids.add(bedSolids(world.bedField()));await pipeline.compile();$('#start').disabled=false;$('#start span:first-child').textContent='Enter the mansion';}).catch(e=>{console.error(e);$('#error-message').textContent='The characters could not load. Reload to try again.';$('#error').hidden=false;});{const best=night.greeting();if(best)$('#tonight').textContent=best;}
 updateObjective();setPhase('intro');requestAnimationFrame(frame);
