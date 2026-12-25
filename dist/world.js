@@ -1,9 +1,9 @@
 import * as T from './vendor/three.module.js';
-import {createSpider} from './spider.js?v=9';
-import {loadMusicians,loadFurniture} from './musicians.js?v=8';
-import {createAlcove} from './alcove.js?v=8';
-import {mergeStatic} from './batch.js?v=9';
-import {NODES,cycleAt,birdBlocking} from './rules.js?v=9';
+import {createSpider} from './spider.js?v=10';
+import {loadMusicians,loadFurniture} from './musicians.js?v=10';
+import {createAlcove} from './alcove.js?v=10';
+import {mergeStatic} from './batch.js?v=10';
+import {NODES,cycleAt,birdBlocking} from './rules.js?v=10';
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 function texture(kind){const c=document.createElement('canvas');c.width=c.height=512;const a=c.getContext('2d');let seed=39;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
  if(kind==='wood'){a.fillStyle='#45382a';a.fillRect(0,0,512,512);for(let j=0;j<8;j++){a.fillStyle=j%2?'#4b3c2d':'#3f3429';a.fillRect(j*64,0,63,512);for(let i=0;i<150;i++){a.strokeStyle=`rgba(16,12,8,${random()*.15})`;a.beginPath();const x=j*64+random()*62;a.moveTo(x,0);a.bezierCurveTo(x+random()*12,160,x-8,350,x,512);a.stroke()}a.fillStyle='#211b16';a.fillRect(j*64,0,2,512);a.fillRect(j*64,(j%3)*150+20,64,2)}}

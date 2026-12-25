@@ -6,8 +6,10 @@ export class ClipMusic {
   const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.onerror=()=>{this.message('YouTube could not load. Open the video ↗');document.querySelector('#music-link').hidden=false;};document.head.append(script);
  }
  setPanelVisible(visible){this.videoVisible=visible;this.panel.hidden=!visible;const label=visible?'Hide video':'Show video';this.videoToggle.setAttribute('aria-expanded',String(visible));this.videoToggle.setAttribute('aria-label',label);this.videoToggle.setAttribute('title',label);this.videoToggle.querySelector('span').textContent=label;this.report();}
+ // The band is on the stage, so the song fades as the spider walks away from it.
+ setPresence(level){const volume=Math.round(28+52*Math.max(0,Math.min(1,level)));if(!this.ready||!this.running||Math.abs(volume-this.volume)<2)return;this.volume=volume;this.player.setVolume(volume);}
  message(text){this.status.textContent=text;}
- play(){this.wanted=true;if(this.ready){this.player.unMute();this.player.setVolume(75);this.player.playVideo();this.message('Starting I Miss You…');}else this.message('Loading the video…');}
+ play(){this.wanted=true;if(this.ready){this.player.unMute();this.volume=75;this.player.setVolume(75);this.player.playVideo();this.message('Starting I Miss You…');}else this.message('Loading the video…');}
  start(){this.wanted=true;if(this.ready)this.player.seekTo(0,true);this.play();}
  toggle(){if(this.running){this.wanted=false;this.player.pauseVideo();this.message('Music paused');}else this.play();}
  setPhase(phase){this.phase=phase;if(phase==='paused'||phase==='intro'||phase==='won'){if(this.ready)this.player.pauseVideo();}else if(phase==='playing'&&this.wanted)this.play();}

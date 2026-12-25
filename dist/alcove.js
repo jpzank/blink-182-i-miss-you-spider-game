@@ -1,9 +1,9 @@
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {RoundedBoxGeometry} from './vendor/addons/geometries/RoundedBoxGeometry.js';
-import {skin,eye} from './skin.js?v=8';
-import {fieldFromTriangles} from './solids.js?v=9';
-import {mergeStatic,cullPosed} from './batch.js?v=9';
+import {bindCat} from './cat.js?v=10';
+import {fieldFromTriangles} from './solids.js?v=10';
+import {mergeStatic,cullPosed} from './batch.js?v=10';
 
 // The reclining scene lives beside the salon window, within the existing map.
 // Its cover trails onto the floor so a spider can climb up to the mattress.
@@ -63,19 +63,11 @@ export function createAlcove(scene,materials,walkables,flame){
  mergeStatic(root,{keep:new Set(walkables),noCast:()=>true});
  const loader=new GLTFLoader(),mixers=[];
  function finish(model){model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.map)m.map.anisotropy=4;m.roughness=Math.max(.4,m.roughness);if(m.transparent||m.alphaMap){m.alphaTest=.35;m.transparent=false;m.depthWrite=true;m.side=T.DoubleSide;}}});}
- // Sphynx: velvet sheen of the fine down, red-shifted light bleed and ears
- // that glow when the lamp is behind them (the exported 'Thin' mask).
- function sphynx(model){model.traverse(o=>{if(!o.isMesh)return;
-  if(o.material.name==='Sphynx skin'){const old=o.material;const m=new T.MeshPhysicalMaterial({name:old.name,map:old.map,normalMap:old.normalMap,roughnessMap:old.roughnessMap,roughness:1,sheen:.35,sheenRoughness:.75,sheenColor:new T.Color('#f3c9b6'),envMapIntensity:.8});
-   const g=o.geometry;if(g.getAttribute('color')){g.setAttribute('thin',g.getAttribute('color'));g.deleteAttribute('color');}
-   skin(m,{thin:'thin',wrap:[.5,.24,.18],glow:'#f07a66',strength:.4});old.dispose();o.material=m;}
-  if(o.material.name==='Sphynx eyes'){o.material=eye(o.material);o.material.roughness=.35;o.castShadow=false;}
- });}
  const women=new T.Group();women.name='Duas mulheres reclinadas';women.position.set(8.5,1.25,8.4);scene.add(women);
  const cat=new T.Group();cat.name='Gato sem pelos';cat.position.set(4.15,.04,4.9);cat.rotation.y=-.85;scene.add(cat);
  const ready=Promise.all([
   loader.loadAsync('./models/reclining-women-v6.glb').then(gltf=>{finish(gltf.scene);women.add(gltf.scene);gltf.scene.traverse(o=>{if(o.isMesh)walkables.push(o);});const mixer=new T.AnimationMixer(gltf.scene);gltf.animations.forEach(a=>mixer.clipAction(a).play());mixer.setTime(0);cullPosed(gltf.scene);mixers.push(mixer);}),
-  loader.loadAsync('./models/sphynx-v7.glb').then(gltf=>{finish(gltf.scene);sphynx(gltf.scene);gltf.scene.scale.setScalar(1.18);cat.add(gltf.scene);const mixer=new T.AnimationMixer(gltf.scene);gltf.animations.forEach(a=>mixer.clipAction(a).play());mixer.setTime(0);cullPosed(gltf.scene);mixers.push(mixer);})
+  loader.loadAsync('./models/sphynx-v7.glb').then(gltf=>{finish(gltf.scene);cat.add(gltf.scene);const actor=cat.userData.actor=bindCat(cat,gltf.scene,gltf.animations[0]);actor.idle(0);cullPosed(gltf.scene,1.9);})
  ]);
  // Soft shapes the spider can walk over, seen from above once everything loaded.
  function bedField(){const soft=[];root.traverse(o=>{if(o.isMesh)soft.push(o);});women.traverse(o=>{if(o.isMesh)soft.push(o);});scene.updateMatrixWorld(true);
@@ -83,5 +75,5 @@ export function createAlcove(scene,materials,walkables,flame){
    for(let i=0;i<p.count;i++){o.getVertexPosition(i,v).applyMatrix4(o.matrixWorld).toArray(at,i*3);}
    for(let i=0,n=index?index.count:p.count;i<n;i+=3){const a=(index?index.getX(i):i)*3,b=(index?index.getX(i+1):i+1)*3,c=(index?index.getX(i+2):i+2)*3;if(Math.max(at[a+1],at[b+1],at[c+1])>2.25)continue;visit(at[a],at[a+1],at[a+2],at[b],at[b+1],at[b+2],at[c],at[c+1],at[c+2]);}}},
    {x0:4.7,z0:5.95,x1:10.85,z1:10.85,cell:.08});}
- return {ready,cat,bedField,update(t){for(const mixer of mixers)mixer.setTime(t);}};
+ return {ready,cat,bedField,update(t){for(const mixer of mixers)mixer.setTime(t);cat.userData.actor?.idle(t);}};
 }
