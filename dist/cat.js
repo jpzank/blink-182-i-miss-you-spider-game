@@ -40,7 +40,7 @@ export function catCanReach(cat,p){
  for(const b of NO_GO)if(within(b,x,z))return false;
  return !sheltered(x,y,z);
 }
-function sheltered(x,y,z){for(const b of TOPS)if(b[4]>.6&&within(b,x,z)&&y<b[4]-.55)return true;return false;}
+function sheltered(x,y,z){for(const b of TOPS)if(b[4]>.6&&within(b,x,z)&&y<b[4]-(b[0]===5?.1:.55))return true;return false;}
 // Cheap line of sight against the big furniture, for callers without a raycast.
 export function catSees(cat,p){
  const ex=cat.x+Math.sin(cat.yaw)*.3,ez=cat.z+Math.cos(cat.yaw)*.3,ey=cat.y+1.35;

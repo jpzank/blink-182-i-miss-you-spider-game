@@ -28,6 +28,8 @@ export function createSilk(scene,capacity=14){
   // A live strand is still held: its near end follows the spider; settle() leaves the strand hanging.
   follow(s,point){if(s)s.u.from.value.copy(point);},
   settle(s,sag=.12){if(s){s.live=false;s.targetSag=sag;}},
+  // A story thread that never arrived fades like any other.
+  release(s){if(s){s.permanent=false;s.life=s.fade;s.strength=s.u.opacity.value;}},
   update(dt,t){for(const s of strands){if(!s.mesh.visible)continue;s.u.time.value=t;s.u.wave.value*=Math.exp(-5*dt);if(s.targetSag)s.u.sag.value+=(s.targetSag-s.u.sag.value)*(1-Math.exp(-4*dt));
    if(s.permanent||s.live)continue;s.life-=dt;if(s.life<s.fade)s.u.opacity.value=s.strength*Math.max(0,s.life/s.fade);if(s.life<=0){s.mesh.visible=false;s.targetSag=0;}}},
   clear(){for(const s of strands){s.permanent=s.live=false;s.life=0;s.targetSag=0;s.mesh.visible=false;}}};

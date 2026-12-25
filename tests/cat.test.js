@@ -28,3 +28,7 @@ test('she sleeps somewhere else every night and always comes home',()=>{
  assert.equal(new Set([1,2,3,4].map(n=>homeFor(n).join())).size,HOMES.length);
  const {cat}=play(2,(p,t,c)=>{if(t<20)circle(p,t,c,5.4,1);else{p.active=false;}},60);assert.ok(Math.hypot(cat.x-cat.home.x,cat.z-cat.home.z)<.3);
 });
+test('hanging under the coffee table is a refuge, standing on it is not',()=>{
+ const cat=createCat({night:1}),at={...cat,x:7,z:-2.4,territory:9,home:{...cat.home,x:7,z:-2.4}};
+ assert.equal(catCanReach(at,{x:7,y:1.41,z:.1}),false);assert.equal(catCanReach(at,{x:7,y:1.57,z:.1}),true);
+});

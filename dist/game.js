@@ -12,7 +12,7 @@ import {createHud,showEnding,showDeeds} from './hud.js?v=12';
 import {createNight} from './night.js?v=12';
 import {bindSettings} from './settings.js?v=12';
 import {Sfx} from './sfx.js?v=12';
-import {NODES,HOME,createState,connect,cycleAt,birdBlocking,canFinish,formatTime,createSilkSupply,useSilk,refillSilk} from './rules.js?v=12';
+import {CYCLE_SECONDS,NODES,HOME,createState,connect,birdBlocking,canFinish,formatTime,createSilkSupply,useSilk,refillSilk} from './rules.js?v=12';
 const $=s=>document.querySelector(s),canvas=$('#world'),state=createState(),music=new ClipMusic(),sfx=new Sfx(),coarse=matchMedia('(pointer:coarse)').matches;
 const settings={steady:matchMedia('(prefers-reduced-motion:reduce)').matches,effects:true,capture:true,sensitivity:1},reduced=()=>settings.steady,hud=createHud({reduced}),toast=hud.toast;
 
@@ -44,7 +44,7 @@ const night=createNight({scene,world,solids,crawler,hud,sfx,reduced,
  onReward(strength){if(!reduced())effects.flash=Math.max(effects.flash,strength*.5);navigator.vibrate?.(strength>.9?[12,30,18]:10);},
  // Time holds its breath for the best moments.
  onThrill(seconds){if(!reduced())slow=Math.max(slow,seconds);},onSilk:s=>silk.dye(s.color),
- onCaught(){slow=0;navigator.vibrate?.(60);dropLine();travel=null;blackout={time:0,done:false,action(){returnToThread();toast('She got you. Freeze when she stares, and leap aside when she crouches.',4800);}};}});
+ onCaught(){slow=0;navigator.vibrate?.(60);dropLine();if(travel){silk.release(travel.strand);travel=null;}blackout={time:0,done:false,action(){returnToThread();toast('She got you. Freeze when she stares, and leap aside when she crouches.',4800);}};}});
 const input=createInput(canvas,{playing,onShoot:shoot,onKey:key,
  onLook(yaw,pitch){aim=null;crawler.look(yaw);view.pitch=Math.max(-1.45,Math.min(1.45,view.pitch+pitch));},
  onLockLost(){if(playing())pause();}});
@@ -74,7 +74,7 @@ function setPhase(phase){state.phase=phase;music.setPhase(phase);document.body.d
 function navigationTarget(){const n=current(),z=crawler.pos.z;if(n?.id==='garden'&&z> -11.4)return {pos:new T.Vector3(4,.6,-11),name:'Exit to the garden'};if(n?.id==='window'&&z< -11.4)return {pos:new T.Vector3(4,.6,-10),name:'Return to the hall'};return {pos:n?nodeAt[state.collected.length]:home,name:n?n.name:'Reunion'};}
 function updateObjective(){const n=current();$('#objective').textContent=n?n.title:'You are no longer alone.';$('#subobjective').textContent=n?n.hint:'The other spider is waiting on the windowsill.';$('#area').textContent=n?n.area:'04 / THE REUNION';$('#count').textContent=`${state.collected.length} / 3`;hud.speak();document.querySelectorAll('.progress i').forEach((el,i)=>el.classList.toggle('done',i<state.collected.length));world.companion.visible=state.collected.length===3;}
 function start(){
- sfx.unlock();sfx.ui();ending=null;showEnding.token=null;state.elapsed=0;state.collected=[];state.rescues=0;slow=0;supply=createSilkSupply();silk.clear();line=null;blackout=null;effects.fade=0;
+ sfx.unlock();sfx.ui();dropLine();senseUntil=0;ending=null;showEnding.token=null;state.elapsed=0;state.collected=[];state.rescues=0;slow=0;supply=createSilkSupply();silk.clear();line=null;blackout=null;effects.fade=0;
  crawler.teleport(...SPAWN);legs.reset();checkpoint.set(...SPAWN);view.pitch=.03;travel=null;aim=null;night.begin();updateObjective();setPhase('playing');input.lock();music.start();
  toast(night.opening()||'You are the spider. Walk up any wall, or click to shoot silk and fly to it.',5500);
 }
@@ -97,8 +97,8 @@ function canInteract(){if(!playing()||travel||blackout)return false;const n=curr
 function interact(){if(!canInteract())return;const n=current();if(!n){dropLine();reunionStart=demo;ending=night.finish(state.elapsed);sfx.reunion();setPhase('reunion');return}
  if(n.id==='window'&&birdBlocking(music.clock(state.elapsed))){toast('The bird is on the windowsill. Wait a moment.');return}
  const from=crawler.body.clone(),to=new T.Vector3(...n.land),end=nodeAt[state.collected.length],mid=from.clone().lerp(to,.5);mid.y=Math.min(9,Math.max(from.y,to.y)+2.5);
- dropLine();silk.open(tail(spinneret).clone(),end,{permanent:true,opacity:.6,wave:.08,bend:new T.Vector3(0,mid.y-(from.y+end.y)/2,0)});
- crawler.zip=null;crawler.attached=false;aimAt(end,1.2);travel={curve:new T.CatmullRomCurve3([from,mid,to.clone().setY(to.y+HEIGHT)]),time:0,duration:reduced()?1.3:Math.min(3.2,1.2+from.distanceTo(to)*.13),id:n.id,to};sfx.silkShoot();sfx.silkZip(true);toast('Your thread reached the other side.',3000);
+ dropLine();const strand=silk.open(tail(spinneret).clone(),end,{permanent:true,opacity:.6,wave:.08,bend:new T.Vector3(0,mid.y-(from.y+end.y)/2,0)});
+ crawler.zip=null;crawler.attached=false;aimAt(end,1.2);travel={strand,curve:new T.CatmullRomCurve3([from,mid,to.clone().setY(to.y+HEIGHT)]),time:0,duration:reduced()?1.3:Math.min(3.2,1.2+from.distanceTo(to)*.13),id:n.id,to};sfx.silkShoot();sfx.silkZip(true);toast('Your thread reached the other side.',3000);
 }
 function returnToThread(){state.rescues++;dropLine();crawler.teleport(checkpoint.x,checkpoint.y,checkpoint.z);legs.reset();view.pitch=0;aimAt(navigationTarget().pos,.01);night.spare(3);}
 function won(){setPhase('won');$('#night-label').textContent=`NIGHT ${night.number} · YOU FOUND EACH OTHER`;
@@ -146,7 +146,7 @@ function updateHUD(){music.report();const n=current(),nav=navigationTarget(),dis
  let sx=(projected.x*.5+.5)*innerWidth,sy=(-projected.y*.5+.5)*innerHeight;if(behind){sx=side<0?20:innerWidth-20;sy=innerHeight*.48;}sx=Math.max(75,Math.min(innerWidth-75,sx));sy=Math.max(180,Math.min(innerHeight-180,sy));
  const mark=$('#waypoint');mark.style.left=`${sx}px`;mark.style.top=`${sy}px`;mark.style.opacity=senseUntil>state.elapsed?'1':'.72';$('#waypoint span').textContent=behind?(side<0?'‹':'›'):'◇';$('#distance').textContent=`${nav.name} · ${Math.ceil(dist)} m`;
  $('#interact').hidden=!canInteract();$('#action-label').textContent=n?(n.id==='window'&&birdBlocking(music.clock(state.elapsed))?'Wait for the bird to pass':'Weave and cross'):'Find the other spider';
- const clock=cycleAt(music.clock(state.elapsed));$('#clock').textContent=`${formatTime(clock)} / 3:49`;$('#cycle-fill').style.width=`${clock/229*100}%`;
+ const clock=Math.min(CYCLE_SECONDS,state.elapsed);$('#cycle-label').textContent=clock<CYCLE_SECONDS?'UNTIL THE SONG ENDS':'THE SONG IS OVER';$('#clock').textContent=`${formatTime(clock)} / 3:49`;$('#cycle-fill').style.width=`${clock/CYCLE_SECONDS*100}%`;
  camera.getWorldDirection(direction);prey=travel?null:night.prey(crawler.eye,direction,.06,SILK_RANGE);target=travel||crawler.zip?null:crawler.aim(direction);$('.crosshair').classList.toggle('ready',!!target);$('.crosshair').classList.toggle('prey',!!prey);report();}
 const scenery=dt=>({dt,camera,reduced:reduced()});
 function foot(at,side){sfx.step({surface:crawler.surface,speed:crawler.speed/5.4,pan:side*.35});if(crawler.surface==='water')world.garden.disturb(at.x,at.z,.45);}

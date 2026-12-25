@@ -28,7 +28,8 @@ export function createDeeds(storage){
  const done=new Set();let silk='moon',night=null;
  try{const raw=JSON.parse(open(storage).getItem(KEY));for(const id of Array.isArray(raw?.done)?raw.done:[])if(known.has(id))done.add(id);if(typeof raw?.silk==='string')silk=raw.silk;}catch{/* first visit, or a private window */}
  const unlocked=s=>done.size>=s.needs,find=id=>SILKS.find(s=>s.id===id&&unlocked(s))||SILKS[0];silk=find(silk).id;
- const save=()=>{try{open(storage).setItem(KEY,JSON.stringify({done:[...done],silk}));}catch{/* they still count for tonight */}};
+ // Another tab may have done deeds of its own since this one was opened.
+ const save=()=>{try{for(const id of JSON.parse(open(storage).getItem(KEY))?.done||[])if(known.has(id))done.add(id);}catch{/* nothing there yet */}try{open(storage).setItem(KEY,JSON.stringify({done:[...done],silk}));}catch{/* they still count for tonight */}};
  // Returns the deed the first time it is done, together with any silk it unlocks.
  function award(id,when){if(!when||done.has(id))return null;done.add(id);night.fresh.push(id);save();return {deed:DEEDS.find(d=>d.id===id),count:done.size,silk:SILKS.find(s=>s.needs===done.size)||null};}
  const some=list=>list.filter(Boolean);

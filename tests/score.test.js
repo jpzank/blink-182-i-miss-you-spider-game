@@ -24,7 +24,7 @@ test('the cat breaks the chain and takes points, never more than you have',()=>{
 test('the breakdown always adds up and shows the bonuses that were missed',()=>{
  const s=createScore();catchMoth(s,3);catchMoth(s,5,{golden:true,airborne:true});threads(s);addDodge(s);addCaught(s);
  const running=s.points,r=finalize(s,{elapsed:200.5,rescues:1,moths:2,total:20});
- assert.equal(r.points,r.rows.reduce((a,b)=>a+b.points,0));assert.equal(r.points,running+28*POINTS.second);
+ assert.equal(r.points,r.rows.reduce((a,b)=>a+b.points,0));assert.equal(r.points,running+28*POINTS.second*2/POINTS.hunted,"two moths earn a fifth of the clock");
  assert.equal(r.rows.find(x=>x.id==='unseen').points,0);assert.equal(r.rows.find(x=>x.id==='all').detail,'18 left behind');
  assert.equal(finalize(createScore(),{elapsed:400}).rows.find(x=>x.id==='time').points,0);
 });
@@ -89,4 +89,13 @@ test('the share card is short, spoiler free and shaped like the night',()=>{
  assert.equal([...lines[2]].length,10);assert.equal([...lines[3]].length,10);assert.ok(lines[3].endsWith('⬛'.repeat(7)));
  assert.equal([...text].filter(c=>c==='🌟').length,1);assert.doesNotMatch(text,/gallery|garden|window|chandelier/i);
  assert.ok([...text].reduce((n,c)=>n+(c.codePointAt(0)>0x10ff?2:1),0)<200,'fits one post');
+});
+
+test('rushing past the house pays little: the clock is worth its full price from ten moths on',()=>{
+ const rush=moths=>{const s=createScore();for(let i=0;i<3;i++)addThread(s);return finalize(s,{elapsed:60,rescues:0,moths,total:20});},time=r=>r.rows.find(x=>x.id==='time').points;
+ assert.equal(rush(0).rank,'C');assert.equal(time(rush(0)),0);assert.equal(time(rush(5)),Math.round(169*2.5));assert.equal(time(rush(10)),169*5);assert.equal(time(rush(20)),169*5);
+});
+
+test('a clock that was years ahead does not freeze the streak',()=>{
+ const r=emptyRecords(),day=(y,d)=>new Date(y,11,d,21);applyResult(r,decent(),day(2031,24));applyResult(r,decent(),day(2026,24));assert.equal(r.streak,1);applyResult(r,decent(),day(2026,25));assert.equal(r.streak,2);
 });

@@ -2,9 +2,10 @@
 // storage and dates are passed in, so every rule here is covered by node --test.
 import {CYCLE_SECONDS,formatTime} from './rules.js?v=12';
 
-export const POINTS={moth:50,golden:200,airborne:25,thread:200,dodge:40,caught:100,second:5,unseen:300,allMoths:500};
+// The clock pays in full only from `hunted` moths on, so that rushing past the house is not the best plan.
+export const POINTS={hunted:10,moth:50,golden:200,airborne:25,thread:200,dodge:40,caught:100,second:5,unseen:300,allMoths:500};
 export const COMBO={window:5,max:5};
-// Tuned against three simulated players in tests/score.test.js: threads alone stay on D,
+// Tuned against three simulated players in tests/score.test.js: threads alone reach C at best,
 // a first curious night reaches C, and S needs chains plus nearly every bonus.
 export const RANKS=[{rank:'S',from:4000},{rank:'A',from:2400},{rank:'B',from:1500},{rank:'C',from:650},{rank:'D',from:0}];
 export const MOTHS_PER_NIGHT=20;
@@ -53,7 +54,7 @@ const plural=(n,one)=>`${n} ${one}${n===1?'':'s'}`;
 
 // The three bonus rows are always listed, even at 0: seeing what was missed is the point.
 export function finalize(score,{elapsed,rescues=score.caught,moths=score.moths,total=MOTHS_PER_NIGHT}){
- const left=Math.max(0,Math.floor(CYCLE_SECONDS-elapsed)),all=total>0&&moths>=total,p=score.parts;
+ const left=Math.max(0,Math.floor(CYCLE_SECONDS-elapsed)),all=total>0&&moths>=total,p=score.parts,paid=Math.min(1,moths/POINTS.hunted);
  const rows=[
   {id:'moths',label:'Moths',detail:`${moths} of ${total}`,points:p.moths},
   {id:'combo',label:'Chains and air',detail:score.bestCombo>1?`best chain x${score.bestCombo}`:'',points:p.combo},
@@ -62,7 +63,7 @@ export function finalize(score,{elapsed,rescues=score.caught,moths=score.moths,t
   {id:'caught',label:'Caught by the cat',detail:plural(score.caught,'time'),points:p.caught}
  ].filter(row=>row.points!==0);
  rows.push(
-  {id:'time',label:'Before the song ends',detail:left?`${formatTime(left)} to spare`:'the song was over',points:left*POINTS.second},
+  {id:'time',label:'Before the song ends',detail:left?`${formatTime(left)} to spare${paid<1?`, paid ${Math.round(paid*100)}% for ${plural(moths,'moth')}`:''}`:'the song was over',points:Math.round(left*POINTS.second*paid)},
   {id:'unseen',label:'Unseen',detail:rescues?'the cat knows you':'never caught',points:rescues?0:POINTS.unseen},
   {id:'all',label:'Every moth',detail:all?'not one left':`${total-moths} left behind`,points:all?POINTS.allMoths:0});
  const points=rows.reduce((sum,row)=>sum+row.points,0);
@@ -109,10 +110,10 @@ export function applyResult(records,result,date=new Date()){
  if(records.time===null||result.elapsed<records.time){records.time=result.elapsed;broken.push('time');}
  if(better(result.rank,records.rank)){records.rank=result.rank;broken.push('rank');}
  records.nights++;records.moths+=result.moths;
- // A clock that moved backwards (travel, manual change) neither breaks nor feeds the streak.
+ // Flying west repeats a day at most; a clock that was years ahead must not freeze the streak.
  const gap=records.lastDay===null?Infinity:today-records.lastDay;
- if(gap===1)records.streak++;else if(gap>1)records.streak=1;
- if(gap>0)records.lastDay=today;
+ if(gap===1)records.streak++;else if(gap>1||gap<-1)records.streak=1;
+ if(gap>0||gap<-1)records.lastDay=today;
  return {first,broken,previous,streak:records.streak};
 }
 

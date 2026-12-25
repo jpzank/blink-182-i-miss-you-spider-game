@@ -10,12 +10,13 @@ const storage=()=>localStorage,DODGES=6,clamp=v=>Math.max(0,Math.min(1,v));
 export function createNight({scene,world,solids,crawler,hud,sfx,reduced,onReward,onCaught,onThrill,onSilk}){
  const records=loadRecords(storage),deeds=createDeeds(storage),moths=createMoths(scene,{seed:dailySeed()});
  const spider={x:0,y:0,z:0,noise:0,visible:true,airborne:false,active:true},stare=new T.Vector3(),sight=new T.Vector3(),push={x:0,z:0},toMoth=new T.Vector3(),best=new T.Vector3();
- let number=0,finished=true,score=createScore(),cat=createCat(),now=0,rustle=0,glance=0,grace=0,shot=null,leading=false,last=null,hurried=false;
+ let number=0,finished=true,score=createScore(),cat=createCat(),now=0,rustle=0,glance=0,grace=0,shot=null,leading=false,last=null,hurried=false,date=new Date();
 
  // Tonight's first house is the same for everyone; every finished night after it is new and a little harder.
  function begin(){
   deeds.begin();
-  if(finished)number++;finished=false;score=createScore(number);cat=createCat({night:number});moths.reset((dailySeed()+(number-1)*0x9e3779b1)>>>0,number);
+  // After midnight there is a new first house. A night belongs to the evening it began.
+  if(finished){const today=new Date();if(dayNumber(today)!==dayNumber(date))number=0;date=today;number++;}finished=false;score=createScore(number);cat=createCat({night:number});moths.reset((dailySeed(date)+(number-1)*0x9e3779b1)>>>0,number);
   now=rustle=glance=0;grace=3;shot=null;leading=hurried=false;last=null;hud.reset();
  }
  // Silk that flies past a moth takes it along.
@@ -56,7 +57,7 @@ export function createNight({scene,world,solids,crawler,hud,sfx,reduced,onReward
  }
  function thread(){const n=addThread(score);hud.pop(`+${n}  thread`,'gold');return score.threads;}
  function finish(elapsed){
-  finished=true;const result=finalize(score,{elapsed,moths:score.moths,total:moths.total}),outcome=applyResult(records,result);saveRecords(storage,records);celebrate(deeds.finish(result));
+  finished=true;const stored=loadRecords(storage);if(stored.nights>=records.nights)Object.assign(records,stored);const result=finalize(score,{elapsed,moths:score.moths,total:moths.total}),outcome=applyResult(records,result,date);saveRecords(storage,records);celebrate(deeds.finish(result));
   last={result,outcome,records,goal:nextGoal(result,records),deeds:deeds.fresh,next:deeds.next()};return last;
  }
  return {deeds,begin,step,shoot,thump,prey,thread,finish,
@@ -65,7 +66,7 @@ export function createNight({scene,world,solids,crawler,hud,sfx,reduced,onReward
   sense(){moths.flare();const near=moths.nearest(crawler.body);return near;},
   spare(seconds){grace=Math.max(grace,seconds);},
   hud(){return {score:score.points,combo:score.combo,comboLeft:comboLeft(score,now),moths:score.moths,total:moths.total,cat:catHud(cat)};},
-  share(url){return shareText(last.result,{url,streak:last.outcome.streak});},
+  share(url){return shareText(last.result,{url,date,streak:last.outcome.streak});},
   // What to say when the lights go down.
   opening(){return number>1&&records.score?`Night ${number}. ${records.score.toLocaleString('en-US')} points to beat. The moths have moved, and she sleeps lighter.`:null;},
   // What the title screen says about earlier nights.
