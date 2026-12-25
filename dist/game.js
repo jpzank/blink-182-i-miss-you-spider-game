@@ -1,18 +1,18 @@
 import * as T from './vendor/three.module.js';
 import {RoomEnvironment} from './vendor/addons/environments/RoomEnvironment.js';
-import {makeWorld} from './world.js?v=14';
-import {ClipMusic} from './music.js?v=14';
-import {Solids,mansionSolids,furnitureSolids,bedSolids} from './solids.js?v=14';
-import {Crawler,HEIGHT,SILK_RANGE,ZIP_SPEED} from './crawler.js?v=14';
-import {createLegs} from './legs.js?v=14';
-import {createSilk} from './silk.js?v=14';
-import {createInput} from './input.js?v=14';
-import {createPipeline} from './render.js?v=14';
-import {createHud,showEnding,showDeeds} from './hud.js?v=14';
-import {createNight} from './night.js?v=14';
-import {bindSettings} from './settings.js?v=14';
-import {Sfx} from './sfx.js?v=14';
-import {CYCLE_SECONDS,NODES,HOME,createState,connect,birdBlocking,canFinish,formatTime,createSilkSupply,useSilk,refillSilk} from './rules.js?v=14';
+import {makeWorld} from './world.js?v=15';
+import {ClipMusic} from './music.js?v=15';
+import {Solids,mansionSolids,furnitureSolids,bedSolids} from './solids.js?v=15';
+import {Crawler,HEIGHT,SILK_RANGE,ZIP_SPEED} from './crawler.js?v=15';
+import {createLegs} from './legs.js?v=15';
+import {createSilk} from './silk.js?v=15';
+import {createInput} from './input.js?v=15';
+import {createPipeline} from './render.js?v=15';
+import {createHud,showEnding,showDeeds} from './hud.js?v=15';
+import {createNight} from './night.js?v=15';
+import {bindSettings} from './settings.js?v=15';
+import {Sfx} from './sfx.js?v=15';
+import {CYCLE_SECONDS,NODES,HOME,createState,connect,birdBlocking,canFinish,formatTime,createSilkSupply,useSilk,refillSilk} from './rules.js?v=15';
 const $=s=>document.querySelector(s),canvas=$('#world'),state=createState(),music=new ClipMusic(),sfx=new Sfx(),coarse=matchMedia('(pointer:coarse)').matches;
 const settings={steady:matchMedia('(prefers-reduced-motion:reduce)').matches,effects:true,capture:true,sensitivity:1},reduced=()=>settings.steady,hud=createHud({reduced}),toast=hud.toast;
 
@@ -74,7 +74,7 @@ function dropLine(){sfx.silkZip(false);if(line){silk.settle(line);line=null;}}
 // ----------------------------------------------------------------- game flow
 function setPhase(phase){state.phase=phase;music.setPhase(phase);document.body.dataset.phase=phase;document.body.classList.toggle('playing',phase==='playing');$('#intro').hidden=phase!=='intro';$('#intro-footer').hidden=phase!=='intro';$('#hud').hidden=phase!=='playing';$('#pause').hidden=phase!=='playing';$('#pause-screen').hidden=phase!=='paused';$('#ending').hidden=phase!=='won';$('header').inert=phase==='paused'||phase==='won';legs.visible=phase==='playing'||phase==='paused';sfx.setPaused(phase==='paused');stale=true;input.reset();if(phase!=='playing')input.unlock();report();}
 function navigationTarget(){const n=current(),z=crawler.pos.z;if(n?.id==='garden'&&z> -11.4)return {pos:new T.Vector3(4,.6,-11),name:'Exit to the garden'};if(n?.id==='window'&&z< -11.4)return {pos:new T.Vector3(4,.6,-10),name:'Return to the hall'};return {pos:n?nodeAt[state.collected.length]:home,name:n?n.name:'Reunion'};}
-function updateObjective(){const n=current();$('#objective').textContent=n?n.title:'You are no longer alone.';$('#subobjective').textContent=n?n.hint:'The other spider is waiting on the windowsill.';$('#area').textContent=n?n.area:'04 / THE REUNION';$('#count').textContent=`${state.collected.length} / 3`;hud.speak();document.querySelectorAll('.progress i').forEach((el,i)=>el.classList.toggle('done',i<state.collected.length));world.companion.visible=state.collected.length===3;}
+function updateObjective(){const n=current();$('#objective').textContent=n?n.title:'You are no longer alone.';$('#subobjective').textContent=n?n.hint:'The other spider is waiting on the windowsill.';$('#area').textContent=n?n.area:'04 / THE REUNION';$('#count').textContent=`${state.collected.length} / 3`;hud.speak();document.querySelectorAll('.progress i').forEach((el,i)=>el.classList.toggle('done',i<state.collected.length));world.companion.visible=state.collected.length===3;world.greet(0);}
 function start(){
  sfx.unlock();sfx.ui();dropLine();senseUntil=0;ending=null;showEnding.token=null;state.elapsed=0;state.collected=[];state.rescues=0;slow=0;supply=createSilkSupply();silk.clear();line=null;blackout=null;effects.fade=0;
  crawler.teleport(...SPAWN);legs.reset();checkpoint.set(...SPAWN);view.pitch=.03;travel=null;aim=null;night.begin();updateObjective();setPhase('playing');input.lock();clearControls();music.start();
@@ -162,7 +162,7 @@ function frame(now){requestAnimationFrame(frame);const elapsed=now-last;let dt=M
  if(slow>0){slow-=dt;dt*=.3;}
  fpsFrames++;if(now-fpsTime>1000){canvas.dataset.fps=String(Math.round(fpsFrames*1000/(now-fpsTime)));fpsFrames=0;fpsTime=now;}demo+=dt;
  if(playing()){state.elapsed+=dt;stepPlayer(dt);if(playing())night.step(dt,demo,state.elapsed,supply);world.update(music.clock(state.elapsed),state.collected.length,scenery(dt));placeCamera(dt);legs.update(dt,crawler,{line:crawler.zip?.point||null,onStep:foot});silk.update(dt,demo);hud.update(dt,{...night.hud(),silk:supply.amount});pipeline.sample(elapsed);}
- else if(state.phase==='reunion'||state.phase==='won'){night.idle(dt,demo);world.update(music.clock(state.elapsed+demo-reunionStart),3,scenery(dt));silk.update(dt,demo);camera.position.lerp(back.set(9.1,4.55,6.2),Math.min(1,dt*2));camera.up.set(0,1,0);camera.lookAt(10,4.2,7);world.companion.rotation.y=Math.sin(demo*2)*.08;if(state.phase==='reunion'&&demo-reunionStart>3.4)won();}
+ else if(state.phase==='reunion'||state.phase==='won'){night.idle(dt,demo);world.update(music.clock(state.elapsed+demo-reunionStart),3,scenery(dt));silk.update(dt,demo);camera.position.lerp(back.set(9.1,4.55,6.2),Math.min(1,dt*2));camera.up.set(0,1,0);camera.lookAt(10,4.2,7);world.greet(demo-reunionStart);if(state.phase==='reunion'&&demo-reunionStart>3.8)won();}
  else if(state.phase==='intro'){night.idle(dt,demo);world.update(demo,0,scenery(dt));camera.position.set(2+Math.sin(demo*.08)*.4,1.25,9.7);camera.lookAt(-1,4.2,-5.3);}
  ambience(dt);const {flicker}=world.interior;fireplace.intensity=65*flicker.fire;chandelier.intensity=85*flicker.chandelier;pipeline.render(dt);if(playing()&&++frameCount%3===0)updateHUD();}
 function resize(){FOV=view.fov=baseFov();camera.fov=FOV;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();pipeline.setSize(innerWidth,innerHeight);stale=true;input.reset();if(playing())clearControls();}window.addEventListener('resize',resize);

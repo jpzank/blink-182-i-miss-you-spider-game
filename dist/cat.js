@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {skin,eye} from './skin.js?v=14';
+import {skin,eye} from './skin.js?v=15';
 
 // The Sphynx, in two halves that only meet through the plain `cat` object:
 //  - a brain (createCat/stepCat/catHud), pure numbers, no scene needed;

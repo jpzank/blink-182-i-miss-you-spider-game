@@ -15,4 +15,4 @@ export function createSpider(size=1){const g=new T.Group(),limbs=[];g.scale.setS
  for(let i=0;i<4;i++){const r=i===0?.023:.013;body(g,V(s*(.034+i*.025),.21+(i===0?.025:0),-.307+i*.01),[r,r,r],eye)}
  segment(g,[V(s*.065,.15,-.26),V(s*.13,.095,-.38),V(s*.095,.07,-.44)],.026,.012);
  }
- g.userData.animate=(t,moving=false)=>{limbs.forEach((leg,i)=>{const a=moving?.11:.018;leg.rotation.y=Math.sin(t*(moving?11:1.6)+i*2.4)*a;leg.rotation.z=Math.max(0,Math.sin(t*(moving?11:1.6)+i*2.4))*a*.5*(i<4?1:-1)});};return g;}
+ g.userData.limbs=limbs;g.userData.animate=(t,moving=false)=>{limbs.forEach((leg,i)=>{const a=moving?.11:.018;leg.rotation.y=Math.sin(t*(moving?11:1.6)+i*2.4)*a;leg.rotation.z=Math.max(0,Math.sin(t*(moving?11:1.6)+i*2.4))*a*.5*(i<4?1:-1)});};return g;}

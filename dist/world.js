@@ -1,12 +1,19 @@
 import * as T from './vendor/three.module.js';
-import {createSpider} from './spider.js?v=14';
-import {loadMusicians,loadFurniture} from './musicians.js?v=14';
-import {createAlcove} from './alcove.js?v=14';
-import {createGarden} from './garden.js?v=14';
-import {mergeStatic} from './batch.js?v=14';
-import {createInterior} from './interior.js?v=14';
-import {NODES} from './rules.js?v=14';
+import {createSpider} from './spider.js?v=15';
+import {loadMusicians,loadFurniture} from './musicians.js?v=15';
+import {createAlcove} from './alcove.js?v=15';
+import {createGarden} from './garden.js?v=15';
+import {mergeStatic} from './batch.js?v=15';
+import {createInterior} from './interior.js?v=15';
+import {NODES} from './rules.js?v=15';
 const V=(x,y,z)=>new T.Vector3(x,y,z);
+// Calf skin that has been played: darker toward the hoop, pale and scuffed where the beater lands.
+function skinTexture(){const c=document.createElement('canvas');c.width=c.height=512;const a=c.getContext('2d');let seed=7;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ a.fillStyle='#e9e0c8';a.fillRect(0,0,512,512);const edge=a.createRadialGradient(256,256,120,256,256,256);edge.addColorStop(0,'rgba(120,92,54,0)');edge.addColorStop(.8,'rgba(120,92,54,.2)');edge.addColorStop(.95,'rgba(70,48,26,.55)');edge.addColorStop(1,'rgba(40,26,14,.8)');a.fillStyle=edge;a.fillRect(0,0,512,512);
+ for(let i=0;i<60;i++){const x=random()*512,y=random()*512,r=20+random()*70,g=a.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${i%2?'112,84,50':'255,250,232'},.09)`);g.addColorStop(1,'rgba(128,100,60,0)');a.fillStyle=g;a.fillRect(0,0,512,512);}
+ a.lineCap='round';for(let i=0;i<150;i++){const t=random()*6.283,r=random()**.6*70,x=256+Math.cos(t)*r,y=290+Math.sin(t)*r;a.strokeStyle=`rgba(70,54,36,${.05+random()*.14})`;a.lineWidth=.6+random()*2;a.beginPath();a.moveTo(x,y);a.lineTo(x+(random()-.5)*26,y+(random()-.5)*26);a.stroke();}
+ for(let i=0;i<14;i++){let x=random()*512,y=random()*512,t=random()*6.283;a.strokeStyle='rgba(96,70,40,.13)';a.lineWidth=.8;a.beginPath();a.moveTo(x,y);for(let k=0;k<14;k++){t+=(random()-.5)*.7;x+=Math.cos(t)*12;y+=Math.sin(t)*12;a.lineTo(x,y);}a.stroke();}
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
 function glowTexture(){const c=document.createElement('canvas');c.width=c.height=64;const a=c.getContext('2d'),g=a.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,243,199,1)');g.addColorStop(.14,'rgba(255,210,131,.8)');g.addColorStop(.45,'rgba(234,158,83,.14)');g.addColorStop(1,'rgba(220,150,90,0)');a.fillStyle=g;a.fillRect(0,0,64,64);return new T.CanvasTexture(c)}
 // Lets the page breathe between two long stretches of building.
 const breathe=()=>new Promise(r=>setTimeout(r));
@@ -33,7 +40,7 @@ export async function makeWorld(scene){
  const mesh=(geo,m,x,y,z,parent=architecture)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);parent.add(o);return o};
  const box=(x,y,z,w,h,d,m,parent)=>mesh(new T.BoxGeometry(w,h,d),m,x,y,z,parent);
  const ball=(x,y,z,r,m,parent,s=[1,1,1])=>{const seg=r<.06?8:r<.16?12:24,o=mesh(new T.SphereGeometry(r,seg,Math.round(seg*.66)),m,x,y,z,parent);o.scale.set(...s);return o};
- const cyl=(x,y,z,rt,rb,h,m,parent)=>mesh(new T.CylinderGeometry(rt,rb,h,Math.max(rt,rb)<.03?6:Math.max(rt,rb)<.1?10:24),m,x,y,z,parent);
+ const cyl=(x,y,z,rt,rb,h,m,parent)=>mesh(new T.CylinderGeometry(rt,rb,h,Math.max(rt,rb)<.03?6:Math.max(rt,rb)<.1?10:Math.max(rt,rb)<.4?24:56),m,x,y,z,parent);
  const link=(a,b,r,m,parent=architecture)=>{const dir=b.clone().sub(a),o=cyl(0,0,0,r,r,dir.length(),m,parent);o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(V(0,1,0),dir.normalize());return o};
  const torus=(x,y,z,r,t,m,parent=architecture)=>mesh(new T.TorusGeometry(r,t,6,32),m,x,y,z,parent);
  function floor(x,y,z,w,d,m){const o=mesh(new T.PlaneGeometry(w,d),m,x,y,z);o.rotation.x=-Math.PI/2;walkables.push(o);return o}
@@ -94,7 +101,7 @@ export async function makeWorld(scene){
  // Small domestic detail: books, glass and floor fibres.
  for(let i=0;i<8;i++){const o=box(5.4+i*.12,.12,5,.09,.24,.4,i%2?red:wood);o.rotation.z=.15*i}
  for(let i=0;i<90;i++){const x=(rand()-.5)*10,z=rand()*9+1;link(V(x,.03,z),V(x+.03,.035+rand()*.025,z+.05),.002,i%2?wood:gold)}
- const varnish=new T.MeshPhysicalMaterial({color:'#552912',map:wood.map,roughness:.64,clearcoat:.18,clearcoatRoughness:.5});const chrome=new T.MeshStandardMaterial({color:'#9b9d91',metalness:.85,roughness:.3});const drumSkin=new T.MeshStandardMaterial({color:'#b6ad95',roughness:.96});
+ const varnish=new T.MeshPhysicalMaterial({color:'#552912',map:wood.map,roughness:.64,clearcoat:.18,clearcoatRoughness:.5});const chrome=new T.MeshStandardMaterial({color:'#9b9d91',metalness:.85,roughness:.3});const drumSkin=new T.MeshStandardMaterial({color:'#c9bfa6',map:skinTexture(),roughness:.86});
  const bandProps=new T.Group();scene.add(bandProps);
  function instruments(x,z,role){const g=new T.Group();bandProps.add(g);g.position.set(x,.42,z);
  function instrument(cx,cy,cz,scale){const outline=new T.Shape();outline.moveTo(0,1.1);outline.bezierCurveTo(-.6,1.15,-.67,.65,-.34,.36);outline.bezierCurveTo(-.25,.2,-.5,.05,-.61,-.2);outline.bezierCurveTo(-1,-1.1,1,-1.1,.61,-.2);outline.bezierCurveTo(.5,.05,.25,.2,.34,.36);outline.bezierCurveTo(.67,.65,.6,1.15,0,1.1);const geo=new T.ExtrudeGeometry(outline,{depth:.2,bevelEnabled:true,bevelSize:.055,bevelThickness:.04,bevelSegments:3,steps:1,curveSegments:20});const inst=mesh(geo,varnish,cx,cy,cz,g);inst.scale.setScalar(scale);return inst;}
@@ -122,6 +129,11 @@ export async function makeWorld(scene){
  const alcove=createAlcove(scene,{wood,red,gold,cream},walkables,(x,y,z)=>candles.push({x,y:y-.62,z,h:.59})),cat=alcove.cat;
  function spider(x,y,z,size=.2){const g=createSpider(size/.2);g.position.set(x,y,z);scene.add(g);return g;}
  const companion=spider(10,4.02,7,.18);companion.visible=false;
+ // She keeps to her web until you are there; then she turns, and lifts both forelegs to you.
+ const AWAY=2.5,TOWARD=.845,ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);};
+ function greet(since){const turn=ease((since-.35)/1.3),rise=ease((since-1.5)/.6);companion.rotation.y=AWAY+(TOWARD-AWAY)*turn+Math.sin(since*1.3)*.03;
+  if(since>0)companion.userData.animate(since,turn>0&&turn<1);const {limbs}=companion.userData;limbs[0].rotation.x=rise*(.6+.17*Math.sin(since*5.2));limbs[4].rotation.x=rise*(.6+.17*Math.sin(since*5.2+1.1));companion.rotation.x=rise*.05;}
+ greet(0);
  function thread(points,parent=architecture,material=silkMat){const curve=new T.CatmullRomCurve3(points);return mesh(new T.TubeGeometry(curve,30,.0015,4,false),material,0,0,0,parent)}
  for(let i=0;i<12;i++){const a=i*Math.PI/6;thread([V(10,4.3,7),V(10+Math.cos(a)*.65,4.3+Math.sin(a)*.65-.06,7.1),V(10+Math.cos(a)*1.2,4.3+Math.sin(a)*1.2,7.4)]);}
  for(let ring=1;ring<=7;ring++){const points=[];for(let i=0;i<=48;i++){const a=i*Math.PI/24,r=ring*.145;points.push(V(10+Math.cos(a)*r,4.3+Math.sin(a)*r-.035*Math.sin(a*6)**2,7+.32*r*r));}thread(points);}
@@ -134,7 +146,7 @@ export async function makeWorld(scene){
  scene.updateMatrixWorld(true);
  // What the spider can stand on out there and beside the fire, in the shape solids.js expects.
  const {x,y,z,r}=garden.pond,solids=[{type:'cylinder',c:[x,y-.2,z],r,half:.2,axis:1,surface:'water'},...garden.colliders.filter(c=>!['wall','railing'].includes(c.kind)).map(c=>({...c,surface:{trunk:'wood',branch:'wood',hedge:'leaf'}[c.kind]||'stone'})),...interior.colliders];
- return {solids,ready:Promise.all([band.ready,furniture,alcove.ready]),bedField:alcove.bedField,nodes,interior,garden,companion,cat,bird:garden.bird,thread,spider,
+ return {solids,ready:Promise.all([band.ready,furniture,alcove.ready]),bedField:alcove.bedField,nodes,interior,garden,companion,greet,cat,bird:garden.bird,thread,spider,
   // t follows the song and may jump; dt is always the real frame time.
   update(t,collected,{dt=0,camera,reduced=false}={}){band.update(t);garden.update(t,dt,{camera});alcove.update(t);companion.userData.animate(t);interior.update(t,dt,{cameraPos:camera?.position,collected,reduced});}};
 }
