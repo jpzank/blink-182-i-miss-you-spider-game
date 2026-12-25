@@ -5,7 +5,7 @@
 <title>I Miss You · A blink-182 Game</title>
 <meta name="description" content="Become a spider in a living mansion. Explore, cross silk threads and find who waits on the other side. A free minigame for desktop and mobile.">
 <meta property="og:type" content="website"><meta property="og:title" content="Between the Threads"><meta property="og:description" content="A tiny spider. A living mansion. Someone waiting on the other side."><meta property="og:image" content="https://blink-182-i-miss-you-spider-game.vercel.app/share-en.png"><meta property="og:url" content="https://blink-182-i-miss-you-spider-game.vercel.app"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Between the Threads"><meta name="twitter:description" content="Enter the mansion. Find your way."><meta name="twitter:image" content="https://blink-182-i-miss-you-spider-game.vercel.app/share-en.png">
-<link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="stylesheet" href="style.css?v=15">
+<link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="stylesheet" href="style.css?v=16">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head>
 <body>
@@ -38,9 +38,9 @@
 <button id="restart" class="quiet">Restart the night</button>
 <dl class="keys desktop-guide"><div><dt>W A S D</dt><dd>crawl, on anything</dd></div><div><dt>Click</dt><dd>shoot silk and fly</dd></div><div><dt>Space</dt><dd>jump, let go, hold to float</dd></div><div><dt>Shift</dt><dd>run (she will hear you)</dd></div><div><dt>E</dt><dd>weave a thread</dd></div><div><dt>Q</dt><dd>find the way</dd></div><div><dt>V · N</dt><dd>video, music</dd></div></dl>
 <p class="touch-guide">Stick to crawl, push to the edge to run. Tap anything to shoot silk and fly to it.</p></div></section>
-<section id="ending" class="overlay" hidden><div class="panel ending"><span class="eyebrow" id="night-label">YOU MADE IT</span><h2>Some threads <em>are never lost.</em></h2><div class="verdict"><div id="rank">D</div><div><strong id="final-score">0</strong><span id="record" hidden>NEW BEST NIGHT</span><small><b id="finish-time"></b> · <span id="streak"></span></small></div></div><ol id="breakdown"></ol><p id="goal"></p><p id="deed-news"></p><button id="again" class="primary">One more night <span>↗</span></button><button id="share" class="quiet">Share this night</button></div></section>
+<section id="ending" class="overlay" hidden><div class="panel ending"><span class="eyebrow" id="night-label">YOU MADE IT</span><h2>Some threads <em>are never lost.</em></h2><div class="verdict"><div id="rank">D</div><div><strong id="final-score">0</strong><span id="record" hidden>NEW BEST NIGHT</span><small><b id="finish-time"></b> · <span id="streak"></span></small></div></div><ol id="breakdown"></ol><p id="goal"></p><p id="deed-news"></p><p id="tomorrow"></p><button id="again" class="primary">One more night <span>↗</span></button><button id="share" class="quiet">Share this night</button></div></section>
 <section id="error" class="overlay" hidden><div class="panel"><h2>The mansion could not open.</h2><p id="error-message">This game requires WebGL. Try an up-to-date browser.</p><button onclick="location.reload()" class="primary">Try again</button></div></section>
 <aside id="music-panel" aria-label="Official video and soundtrack"><div class="music-heading"><span>THE VIDEO PLAYS WITH YOU</span><button id="video-close" aria-label="Close video" title="Close video"><span aria-hidden="true">×</span></button></div><div id="clip-player"></div><p id="music-status" role="status">Loading the official video…</p><a id="music-link" href="https://www.youtube.com/watch?v=s1tAYmMjLdY" target="_blank" rel="noopener" hidden>Open on YouTube ↗</a></aside>
 <output id="game-state" hidden></output><output id="music-state" hidden></output>
-<script type="module" src="game.js?v=15"></script>
+<script type="module" src="game.js?v=16"></script>
 </body></html>

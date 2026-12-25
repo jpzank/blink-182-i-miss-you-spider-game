@@ -1,43 +1,46 @@
 // Scoring, nightly records and the share card. Pure on purpose: no DOM, and both
 // storage and dates are passed in, so every rule here is covered by node --test.
-import {CYCLE_SECONDS,formatTime} from './rules.js?v=15';
+import {CYCLE_SECONDS,formatTime} from './rules.js?v=16';
 
 // The clock pays in full only from `hunted` moths on, so that rushing past the house is not the best plan.
-export const POINTS={hunted:10,moth:50,golden:200,airborne:25,thread:200,dodge:40,caught:100,second:5,unseen:300,allMoths:500};
+export const POINTS={hunted:10,moth:50,golden:200,airborne:25,thread:200,dodge:40,chorus:50,caught:100,second:5,unseen:300,allMoths:500};
 export const COMBO={window:5,max:5};
 // Tuned against three simulated players in tests/score.test.js: threads alone reach C at best,
 // a first curious night reaches C, and S needs chains plus nearly every bonus.
 export const RANKS=[{rank:'S',from:4000},{rank:'A',from:2400},{rank:'B',from:1500},{rank:'C',from:650},{rank:'D',from:0}];
 export const MOTHS_PER_NIGHT=20;
+// The last chorus: the clock pays less and less for leaving, so the moths pay more for staying.
+export const CHORUS=30;
+export function inChorus(now){return now>=CYCLE_SECONDS-CHORUS&&now<CYCLE_SECONDS;}
 
 /* ---------- during the night ---------- */
 
-export function createScore(night=1){
- return {night,points:0,moths:0,golden:0,threads:0,dodges:0,caught:0,combo:0,bestCombo:0,comboUntil:0,
-  parts:{moths:0,combo:0,threads:0,dodges:0,caught:0},catches:[]};
+export function createScore(night=1,{window=COMBO.window,dodge=1,golden=2}={}){
+ return {night,window,brave:dodge,goldens:golden,points:0,moths:0,golden:0,threads:0,dodges:0,caught:0,combo:0,bestCombo:0,comboUntil:0,
+  parts:{moths:0,combo:0,threads:0,dodges:0,caught:0,chorus:0},catches:[]};
 }
 function add(score,part,points){score.parts[part]+=points;score.points+=points;return points;}
 
 // `now` is game time in seconds. The multiplier climbs one step per catch inside the window.
 export function catchMoth(score,now,{golden=false,airborne=false}={}){
  score.combo=now<=score.comboUntil?Math.min(COMBO.max,score.combo+1):1;
- score.comboUntil=now+COMBO.window;
+ score.comboUntil=now+score.window;
  score.bestCombo=Math.max(score.bestCombo,score.combo);
  score.moths++;if(golden)score.golden++;
  score.catches.push(golden?'g':score.combo);
- const base=golden?POINTS.golden:POINTS.moth,total=(base+(airborne?POINTS.airborne:0))*score.combo;
+ const base=golden?POINTS.golden:POINTS.moth,total=(base+(airborne?POINTS.airborne:0))*score.combo,extra=inChorus(now)?add(score,'chorus',POINTS.chorus):0;
  add(score,'moths',base);add(score,'combo',total-base);
- return {points:total,combo:score.combo,golden,airborne};
+ return {points:total+extra,combo:score.combo,golden,airborne};
 }
 export function addThread(score){score.threads++;return add(score,'threads',POINTS.thread);}
-export function addDodge(score){score.dodges++;return add(score,'dodges',POINTS.dodge);}
+export function addDodge(score){score.dodges++;return add(score,'dodges',POINTS.dodge*score.brave);}
 // Being caught ends the chain and costs points, but never pushes the night into debt.
 export function addCaught(score){
  score.caught++;score.combo=0;score.comboUntil=0;
  return add(score,'caught',0-Math.min(score.points,POINTS.caught));
 }
 // 1 just after a catch, 0 when the chain is over: the width of a HUD combo bar.
-export function comboLeft(score,now){return score.combo?Math.max(0,Math.min(1,(score.comboUntil-now)/COMBO.window)):0;}
+export function comboLeft(score,now){return score.combo?Math.max(0,Math.min(1,(score.comboUntil-now)/score.window)):0;}
 // Call every frame. Reports the end of a chain once; a single catch was never a chain.
 export function tick(score,now){
  if(!score.combo||now<=score.comboUntil)return null;
@@ -58,6 +61,7 @@ export function finalize(score,{elapsed,rescues=score.caught,moths=score.moths,t
  const rows=[
   {id:'moths',label:'Moths',detail:`${moths} of ${total}`,points:p.moths},
   {id:'combo',label:'Chains and air',detail:score.bestCombo>1?`best chain x${score.bestCombo}`:'',points:p.combo},
+  {id:'chorus',label:'The last chorus',detail:'',points:p.chorus},
   {id:'threads',label:'Threads',detail:`${score.threads} of 3`,points:p.threads},
   {id:'dodges',label:'Close calls',detail:plural(score.dodges,'dodge'),points:p.dodges},
   {id:'caught',label:'Caught by the cat',detail:plural(score.caught,'time'),points:p.caught}
@@ -67,7 +71,7 @@ export function finalize(score,{elapsed,rescues=score.caught,moths=score.moths,t
   {id:'unseen',label:'Unseen',detail:rescues?'the cat knows you':'never caught',points:rescues?0:POINTS.unseen},
   {id:'all',label:'Every moth',detail:all?'not one left':`${total-moths} left behind`,points:all?POINTS.allMoths:0});
  const points=rows.reduce((sum,row)=>sum+row.points,0);
- return {night:score.night,points,rank:rankFor(points),rows,elapsed,rescues,moths,total,golden:score.golden,bestCombo:score.bestCombo,catches:score.catches.slice()};
+ return {night:score.night,points,rank:rankFor(points),rows,elapsed,rescues,moths,total,golden:score.golden,goldens:score.goldens,bestCombo:score.bestCombo,catches:score.catches.slice()};
 }
 
 /* ---------- one night per calendar day ---------- */
@@ -127,7 +131,7 @@ export function nextGoal(result,records=emptyRecords()){
  const left=result.total-result.moths;
  if(left>0)offer(left*.9,left===1?'One moth left behind':`${left} moths left behind`);
  if(result.rescues>0)offer(2.5+result.rescues,`${POINTS.unseen} more if the cat never catches you`);
- if(left>0&&result.golden<2)offer(4,result.golden?'One golden moth is still out there':'Two golden moths are still out there');
+ const gold=(result.goldens??2)-result.golden;if(left>0&&gold>0)offer(4,gold===1?'One golden moth got away':`${gold===2?'Two':gold} golden moths got away`);
  const slower=records.time===null?0:Math.ceil(result.elapsed-records.time);
  if(slower>0)offer(.6+slower/8,`${slower} s off your best`);
  const short=records.score-result.points;

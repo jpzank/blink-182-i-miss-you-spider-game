@@ -2,7 +2,7 @@
 
 Explore a candlelit mansion **as a spider**, inspired by the atmosphere of blink-182’s *I Miss You* music video. Crawl on walls and ceilings, fly along your own silk, find three threads and reach the spider waiting at the window.
 
-A night lasts as long as the song. Hunt moths in chains, stay out of the Sphynx cat's reach, and see what rank the morning brings. The first house of each day is the same for everyone; every one after it is new and a little harder. Twelve deeds unlock silk in other colours.
+A night lasts as long as the song. Hunt moths in chains, stay out of the Sphynx cat's reach, and see what rank the morning brings. The first house of each day is the same for everyone; every one after it is new, a little harder and has a twist of its own. Twelve deeds unlock silk in other colours.
 
 **[Play the game](https://blink-182-i-miss-you-spider-game.vercel.app/)** · **[Contribute](CONTRIBUTING.md)** · **[Roadmap](docs/ROADMAP.md)** · **[Asset credits](THIRD_PARTY_NOTICES.md)**
 
@@ -56,7 +56,7 @@ npm run check
 
 ### Points
 
-A moth is worth 50 and a golden one 200, more in mid-air, multiplied by a chain of up to ×5 while catches are less than five seconds apart. Threads, narrow escapes, an unseen night and the time left on the song add to the total. The time bonus grows with the moths caught and is paid in full from ten on. Records, deeds and settings stay in the browser's local storage; nothing is sent anywhere.
+A moth is worth 50 and a golden one 200, more in mid-air, multiplied by a chain of up to ×5 while catches are less than five seconds apart. Threads, narrow escapes, an unseen night and the time left on the song add to the total. The time bonus grows with the moths caught and is paid in full from ten on. In the last chorus, the final thirty seconds of the song, every moth adds 50 more. Records, deeds and settings stay in the browser's local storage; nothing is sent anywhere.
 
 The × in the video panel closes it while music continues. **Show video** reopens the same player. **Pause music** controls the soundtrack separately. The pause menu holds look speed, a steady camera (also used when the system asks for reduced motion), mouse look, sound effects, the deeds and the silk colours.
 
@@ -69,7 +69,7 @@ The reclining scene is on the right of the entrance, beneath the window. Climb t
 | `dist/game.js` | Game loop, camera, flow between screens |
 | `dist/rules.js` | Objectives, progression, silk supply and completion rules |
 | `dist/night.js` | One night: moths, cat, score and records together |
-| `dist/score.js`, `dist/deeds.js`, `dist/coach.js` | Points and ranks, deeds and silk colours, one-time hints (pure, tested) |
+| `dist/score.js`, `dist/deeds.js`, `dist/moods.js`, `dist/coach.js` | Points and ranks, deeds and silk colours, the twist of each night, one-time hints (pure, tested) |
 | `dist/moths.js`, `dist/cat.js` | What the spider hunts and what hunts the spider |
 | `dist/crawler.js`, `dist/solids.js` | Movement on any surface, over signed distance fields |
 | `dist/legs.js`, `dist/silk.js`, `dist/spider.js` | Planted feet, strands, spider geometry |

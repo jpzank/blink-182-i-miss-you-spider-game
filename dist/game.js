@@ -1,18 +1,18 @@
 import * as T from './vendor/three.module.js';
 import {RoomEnvironment} from './vendor/addons/environments/RoomEnvironment.js';
-import {makeWorld} from './world.js?v=15';
-import {ClipMusic} from './music.js?v=15';
-import {Solids,mansionSolids,furnitureSolids,bedSolids} from './solids.js?v=15';
-import {Crawler,HEIGHT,SILK_RANGE,ZIP_SPEED} from './crawler.js?v=15';
-import {createLegs} from './legs.js?v=15';
-import {createSilk} from './silk.js?v=15';
-import {createInput} from './input.js?v=15';
-import {createPipeline} from './render.js?v=15';
-import {createHud,showEnding,showDeeds} from './hud.js?v=15';
-import {createNight} from './night.js?v=15';
-import {bindSettings} from './settings.js?v=15';
-import {Sfx} from './sfx.js?v=15';
-import {CYCLE_SECONDS,NODES,HOME,createState,connect,birdBlocking,canFinish,formatTime,createSilkSupply,useSilk,refillSilk} from './rules.js?v=15';
+import {makeWorld} from './world.js?v=16';
+import {ClipMusic} from './music.js?v=16';
+import {Solids,mansionSolids,furnitureSolids,bedSolids} from './solids.js?v=16';
+import {Crawler,HEIGHT,SILK_RANGE,ZIP_SPEED} from './crawler.js?v=16';
+import {createLegs} from './legs.js?v=16';
+import {createSilk} from './silk.js?v=16';
+import {createInput} from './input.js?v=16';
+import {createPipeline} from './render.js?v=16';
+import {createHud,showEnding,showDeeds} from './hud.js?v=16';
+import {createNight} from './night.js?v=16';
+import {bindSettings} from './settings.js?v=16';
+import {Sfx} from './sfx.js?v=16';
+import {CYCLE_SECONDS,NODES,HOME,createState,connect,birdBlocking,canFinish,formatTime,createSilkSupply,useSilk,refillSilk} from './rules.js?v=16';
 const $=s=>document.querySelector(s),canvas=$('#world'),state=createState(),music=new ClipMusic(),sfx=new Sfx(),coarse=matchMedia('(pointer:coarse)').matches;
 const settings={steady:matchMedia('(prefers-reduced-motion:reduce)').matches,effects:true,capture:true,sensitivity:1},reduced=()=>settings.steady,hud=createHud({reduced}),toast=hud.toast;
 
@@ -123,7 +123,7 @@ function stepPlayer(dt){
  }
  if(crawler.dragline&&!floating)sfx.silkShoot();
  if(line)silk.follow(line,tail(spinneret));
- refillSilk(supply,dt,crawler.attached);
+ refillSilk(supply,dt*night.mood.silk,crawler.attached);
  // The fire pushes back before it can hurt.
  if(crawler.pos.x>10.35&&crawler.pos.y<1.9&&Math.abs(crawler.pos.z+.6)<1.45){crawler.zip=null;dropLine();crawler.attached=false;crawler.airTime=0;crawler.velocity.set(-5,3.4,0);toast('Too hot!',1200);}
  if(crawler.pos.y< -3){returnToThread();toast('Your safety thread brought you back.');}
@@ -150,7 +150,7 @@ function updateHUD(){music.report();const n=current(),nav=navigationTarget(),dis
  let sx=(projected.x*.5+.5)*innerWidth,sy=(-projected.y*.5+.5)*innerHeight;if(behind){sx=side<0?20:innerWidth-20;sy=innerHeight*.48;}sx=Math.max(75,Math.min(innerWidth-75,sx));sy=Math.max(180,Math.min(innerHeight-180,sy));
  const mark=$('#waypoint');mark.style.left=`${sx}px`;mark.style.top=`${sy}px`;mark.style.opacity=senseUntil>state.elapsed?'1':'.72';$('#waypoint span').textContent=behind?(side<0?'‹':'›'):'◇';$('#distance').textContent=`${nav.name} · ${Math.ceil(dist)} m`;
  $('#interact').hidden=!canInteract();$('#action-label').textContent=n?(n.id==='window'&&birdBlocking(music.clock(state.elapsed))?'Wait for the bird to pass':'Weave and cross'):'Find the other spider';
- const clock=Math.min(CYCLE_SECONDS,state.elapsed);$('#cycle-label').textContent=clock<CYCLE_SECONDS?'UNTIL THE SONG ENDS':'THE SONG IS OVER';$('#clock').textContent=`${formatTime(clock)} / 3:49`;$('#cycle-fill').style.width=`${clock/CYCLE_SECONDS*100}%`;
+ const clock=Math.min(CYCLE_SECONDS,state.elapsed);$('#cycle-label').textContent=night.chorus?'THE LAST CHORUS':clock<CYCLE_SECONDS?'UNTIL THE SONG ENDS':'THE SONG IS OVER';document.body.classList.toggle('chorus',night.chorus);$('#clock').textContent=`${formatTime(clock)} / 3:49`;$('#cycle-fill').style.width=`${clock/CYCLE_SECONDS*100}%`;
  camera.getWorldDirection(direction);prey=travel?null:night.prey(crawler.eye,direction,.06,SILK_RANGE);target=travel||crawler.zip?null:crawler.aim(direction);$('.crosshair').classList.toggle('ready',!!target);$('.crosshair').classList.toggle('prey',!!prey);report();}
 const scenery=dt=>({dt,camera,reduced:reduced()});
 function foot(at,side){sfx.step({surface:crawler.surface,speed:crawler.speed/5.4,pan:side*.35});if(crawler.surface==='water')world.garden.disturb(at.x,at.z,.45);}

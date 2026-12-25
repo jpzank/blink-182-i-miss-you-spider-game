@@ -6,7 +6,7 @@ const open=storage=>typeof storage==='function'?storage():storage;
 export const HINTS=[
  {id:'leap',urgent:true,when:s=>s.cat==='crouch',say:()=>'She is about to leap. Move, now!'},
  {id:'freeze',urgent:true,when:s=>s.cat==='alert',say:()=>'She heard you. Stand still and she forgets.'},
- {id:'chain',when:s=>s.moths===1,say:()=>'Catch another within five seconds and it counts double.'},
+ {id:'chain',when:s=>s.moths===1,say:()=>'Quick, another! Within a few seconds it counts double.'},
  {id:'silk',when:s=>s.time>9&&!s.shots,say:t=>`${t?'Tap a wall':'Click'} to shoot silk. You fly to wherever it lands.`},
  {id:'wall',when:s=>s.time>20&&!s.climbed,say:()=>'Walk straight into a wall. You will climb it.'},
  {id:'air',when:s=>s.moths>=4&&!s.flights,say:()=>'Moths caught in mid-air pay more. Leap at one, or fly through it.'},

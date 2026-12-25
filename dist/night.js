@@ -1,23 +1,24 @@
 import * as T from './vendor/three.module.js';
-import {createScore,catchMoth,addThread,addDodge,addCaught,comboLeft,tick,finalize,dayNumber,dailySeed,loadRecords,saveRecords,applyResult,nextGoal,shareText} from './score.js?v=15';
-import {createMoths} from './moths.js?v=15';
-import {createCat,stepCat,catHud,catPush} from './cat.js?v=15';
-import {createDeeds} from './deeds.js?v=15';
-import {createCoach} from './coach.js?v=15';
-import {CYCLE_SECONDS,refillSilk} from './rules.js?v=15';
+import {createScore,catchMoth,addThread,addDodge,addCaught,comboLeft,tick,finalize,dayNumber,dailySeed,loadRecords,saveRecords,applyResult,nextGoal,shareText,inChorus,CHORUS,POINTS} from './score.js?v=16';
+import {createMoths} from './moths.js?v=16';
+import {createCat,stepCat,catHud,catPush} from './cat.js?v=16';
+import {createDeeds} from './deeds.js?v=16';
+import {createCoach} from './coach.js?v=16';
+import {moodFor} from './moods.js?v=16';
+import {CYCLE_SECONDS,refillSilk} from './rules.js?v=16';
 // One night in the house: what the spider hunts, what hunts the spider, and
 // what is remembered in the morning. Movement and the three threads live in game.js.
 const storage=()=>localStorage,DODGES=6,clamp=v=>Math.max(0,Math.min(1,v));
 export function createNight({scene,world,solids,crawler,hud,sfx,reduced,touch,onReward,onCaught,onThrill,onSilk}){
  const records=loadRecords(storage),deeds=createDeeds(storage),coach=createCoach(storage,{touch}),told={},moths=createMoths(scene,{seed:dailySeed()});
  const spider={x:0,y:0,z:0,noise:0,visible:true,airborne:false,active:true},stare=new T.Vector3(),sight=new T.Vector3(),push={x:0,z:0},toMoth=new T.Vector3(),best=new T.Vector3();
- let number=0,finished=true,score=createScore(),cat=createCat(),now=0,rustle=0,glance=0,grace=0,shot=null,leading=false,last=null,hurried=false,date=new Date(),shots=0,climbed=false,flights=0,sensed=false;
+ let number=0,finished=true,score=createScore(),cat=createCat(),now=0,rustle=0,glance=0,grace=0,shot=null,leading=false,last=null,hurried=false,date=new Date(),shots=0,climbed=false,flights=0,sensed=false,mood=moodFor(0,1),swell=0;
 
  // Tonight's first house is the same for everyone; every finished night after it is new and a little harder.
  function begin(){
   deeds.begin();shots=flights=0;climbed=sensed=false;coach.hush(5.5);
   // After midnight there is a new first house. A night belongs to the evening it began.
-  if(finished){const today=new Date();if(dayNumber(today)!==dayNumber(date))number=0;date=today;number++;}finished=false;score=createScore(number);cat=createCat({night:number});moths.reset((dailySeed(date)+(number-1)*0x9e3779b1)>>>0,number);
+  if(finished){const today=new Date();if(dayNumber(today)!==dayNumber(date))number=0;date=today;number++;}finished=false;mood=moodFor(dayNumber(date),number);score=createScore(number,mood);crawler.weight=mood.gravity;swell=0;cat=createCat({night:number});moths.reset((dailySeed(date)+(number-1)*0x9e3779b1)>>>0,number,mood.golden);
   now=rustle=glance=0;grace=3;shot=null;leading=hurried=false;last=null;hud.reset();
  }
  // Silk that flies past a moth takes it along.
@@ -25,7 +26,7 @@ export function createNight({scene,world,solids,crawler,hud,sfx,reduced,touch,on
  function thump(force){rustle=Math.max(rustle,.2+.6*force);}
  function reward(m,supply){
   const airborne=m.by==='touch'&&!crawler.attached,r=catchMoth(score,now,{golden:m.golden,airborne});refillSilk(supply,0,true,m.golden?3:1);if(airborne)flights++;
-  hud.pop(`+${r.points}${r.combo>1?`  ×${r.combo}`:''}${airborne?'  in flight':''}`,m.golden?'gold':'');sfx.collect(r.combo);onReward(m.golden?1:.35+.1*r.combo);if(m.golden||r.combo===5&&score.catches.at(-2)!==5)onThrill(.5);celebrate(deeds.moth(r,score));
+  hud.pop(`+${r.points}${r.combo>1?`  ×${r.combo}`:''}${airborne?'  in flight':''}${inChorus(now)?'  last chorus':''}`,m.golden?'gold':'');sfx.collect(r.combo);onReward(m.golden?1:.35+.1*r.combo);if(m.golden||r.combo===5&&score.catches.at(-2)!==5)onThrill(.5);celebrate(deeds.moth(r,score));
   if(moths.remaining===0)hud.toast('Not one moth left in the house.',4200);
  }
  // A new silk is worn at once; the pause screen changes it back.
@@ -47,7 +48,9 @@ export function createNight({scene,world,solids,crawler,hud,sfx,reduced,touch,on
   for(const m of moths.update(dt,t,crawler.body,{silkFrom:shot?.from,silkTo:shot?.to,reduced:reduced()}))reward(m,supply);
   if(shot&&(shot.time-=dt)<=0)shot=null;
   if(tick(score,now))sfx.comboLost();
-  if(!hurried&&now>CYCLE_SECONDS-30){hurried=true;hud.toast('Thirty seconds of song left. After that, no time bonus.',4200);}
+  if(!hurried&&now>=CYCLE_SECONDS-CHORUS){hurried=true;coach.hush();hud.toast(moths.remaining?`The last chorus! ${POINTS.chorus} more for every moth until the song ends.`:'Thirty seconds of song left. After that, no time bonus.',4600);sfx.record();}
+  // In the last chorus every moth left in the house burns brighter.
+  if(inChorus(now)&&(swell-=dt)<=0){swell=3.1;moths.flare();}
   if(!leading&&records.nights&&score.points>records.score){leading=true;hud.pop('New best night','gold');sfx.record();}
   celebrate(deeds.step(dt,crawler));stepCatBrain(dt,t);
   climbed||=crawler.attached&&crawler.up.y<.4;
@@ -61,7 +64,7 @@ export function createNight({scene,world,solids,crawler,hud,sfx,reduced,touch,on
  function thread(){coach.hush();const n=addThread(score);hud.pop(`+${n}  thread`,'gold');return score.threads;}
  function finish(elapsed){
   finished=true;const stored=loadRecords(storage);if(stored.nights>=records.nights)Object.assign(records,stored);const result=finalize(score,{elapsed,moths:score.moths,total:moths.total}),outcome=applyResult(records,result,date);saveRecords(storage,records);celebrate(deeds.finish(result));
-  last={result,outcome,records,goal:nextGoal(result,records),deeds:deeds.fresh,next:deeds.next()};return last;
+  last={result,outcome,records,goal:nextGoal(result,records),deeds:deeds.fresh,next:deeds.next(),tomorrow:moodFor(dayNumber(date),number+1)};return last;
  }
  return {deeds,begin,step,shoot,thump,prey,thread,finish,
   // Nobody is hunting on the title screen or the ending, but the moths still fly.
@@ -71,10 +74,10 @@ export function createNight({scene,world,solids,crawler,hud,sfx,reduced,touch,on
   hud(){return {score:score.points,combo:score.combo,comboLeft:comboLeft(score,now),moths:score.moths,total:moths.total,cat:catHud(cat)};},
   share(url){return shareText(last.result,{url,date,streak:last.outcome.streak});},
   // What to say when the lights go down.
-  opening(){return number>1&&records.score?`Night ${number}. ${records.score.toLocaleString('en-US')} points to beat. The moths have moved, and she sleeps lighter.`:null;},
+  opening(){return number>1?`${mood.name}. ${mood.say}${records.score?` ${records.score.toLocaleString('en-US')} points to beat.`:''}`:null;},
   // What the title screen says about earlier nights.
   greeting(){if(!records.nights)return null;const alive=records.lastDay>=dayNumber()-1,parts=[`BEST ${records.score.toLocaleString('en-US')}`,`RANK ${records.rank}`];if(alive&&records.streak>1)parts.push(`${records.streak} NIGHTS IN A ROW`);return parts.join(' · ');},
   get danger(){const s=cat.state;return s==='crouch'||s==='pounce'?1:s==='alert'?(cat.blocked?.15:.25+.45*cat.level):s==='curious'?.15*cat.level:0;},
   get purr(){const calm=['groom','gloat','return'].includes(cat.state);return calm?clamp(1-Math.hypot(crawler.pos.x-cat.x,crawler.pos.y-cat.y,crawler.pos.z-cat.z)/5):0;},
-  get number(){return number;},get score(){return score;},get cat(){return cat;},get left(){return moths.remaining;},moths};
+  get mood(){return mood;},get chorus(){return inChorus(now);},get number(){return number;},get score(){return score;},get cat(){return cat;},get left(){return moths.remaining;},moths};
 }

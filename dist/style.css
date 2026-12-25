@@ -54,5 +54,8 @@ body.captured #world{cursor:none}.touch-button{display:none}
 /* Lying phones: Jump sits beside Silk, clear of the score. */
 @media(pointer:coarse) and (max-height:500px){#jump{bottom:74px;right:122px}#shoot{bottom:70px}}
 /* Low screens: verdict and the next night on the left, the sums on the right. */
-@media(max-height:560px) and (min-width:640px){.panel.ending{width:min(760px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);column-gap:30px;align-items:center}.panel.ending>*{grid-column:1}.panel.ending .eyebrow,.panel.ending h2{grid-column:1/-1;justify-self:center}.panel.ending #breakdown{grid-column:2;grid-row:3/8;min-height:0;align-self:center}.panel.ending #goal{font-size:15px;margin:2px 0 0}.panel.ending #deed-news{margin:2px 0;font-size:11px}.panel.ending .primary{margin:8px auto 0}.panel.ending .quiet{margin:4px auto 0}}
+@media(max-height:560px) and (min-width:640px){.panel.ending{width:min(760px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);column-gap:30px;align-items:center}.panel.ending>*{grid-column:1}.panel.ending .eyebrow,.panel.ending h2{grid-column:1/-1;justify-self:center}.panel.ending #breakdown{grid-column:2;grid-row:3/9;min-height:0;align-self:center}.panel.ending #goal{font-size:15px;margin:2px 0 0}.panel.ending #deed-news{margin:2px 0;font-size:11px}.panel.ending .primary{margin:8px auto 0}.panel.ending .quiet{margin:4px auto 0}}
 #breakdown li>*{text-align:left}
+/* The last chorus: the song line fills with gold. */
+.chorus .cycle{opacity:1}.chorus #cycle-label,.chorus #clock{color:var(--gold)}.chorus #cycle-fill{background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.panel #tomorrow{margin:10px 0 0;font-size:13px;color:var(--paper)}.panel #tomorrow:empty{display:none}@media(max-height:560px){.panel #tomorrow{margin:2px 0 0;font-size:11px}}

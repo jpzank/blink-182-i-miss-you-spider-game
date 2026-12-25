@@ -20,11 +20,12 @@ export function createHud({reduced}){
  return {toast,pop,update,speak(){quiet=0;},reset(){points=0;quiet=0;el.pops.replaceChildren();}};
 }
 // The morning after: rows appear one by one, the total counts up, then the rank.
-export function showEnding(result,{outcome,goal,records,deeds=[],next=null,reduced,onRow=()=>{},onRank=()=>{}}){
+export function showEnding(result,{outcome,goal,records,deeds=[],next=null,tomorrow=null,reduced,onRow=()=>{},onRank=()=>{}}){
  const list=$('#breakdown'),total=$('#final-score'),rank=$('#rank'),badge=$('#record');let token=showEnding.token=Symbol(),sum=0;
  const wait=ms=>new Promise(r=>setTimeout(r,reduced?0:ms)),live=()=>token===showEnding.token;
  list.replaceChildren();total.textContent='0';rank.textContent=result.rank;rank.className='';badge.hidden=true;$('#goal').textContent=goal;$('#finish-time').textContent=`${Math.floor(result.elapsed/60)}:${String(Math.floor(result.elapsed%60)).padStart(2,'0')}`;
  $('#streak').textContent=outcome.streak>1?`${outcome.streak} nights in a row`:records.nights>1?`Best ${number(records.score)} · rank ${records.rank}`:'Your first night in the house';
+ $('#tomorrow').textContent=tomorrow?.name?`Next: ${tomorrow.name}. ${tomorrow.say}`:'';
  $('#deed-news').textContent=deeds.length?`New ${deeds.length>1?'deeds':'deed'}: ${deeds.map(d=>d.name).join(', ')}`:next?`Try this: ${next.deed.how}${next.silk?` ${next.missing===1?'One more deed':`${next.missing} more deeds`} for ${next.silk.name.toLowerCase()} silk.`:''}`:'';
  return (async()=>{await wait(500);
   for(const [i,row] of result.rows.entries()){if(!live())return;const li=document.createElement('li');for(const [tag,text] of [['span',row.label],['small',row.detail],['b',`${row.points>0?'+':''}${number(row.points)}`]]){const n=document.createElement(tag);n.textContent=text;li.append(n);}if(!row.points)li.className='missed';list.append(li);sum+=row.points;total.textContent=number(sum);if(row.points)onRow(i);await wait(row.points?230:90);}

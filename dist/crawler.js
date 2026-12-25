@@ -13,7 +13,7 @@ export class Crawler{
   this.solids=solids;this.bounds=bounds;
   this.body=new T.Vector3();this.pos=new T.Vector3();this.eye=new T.Vector3();
   this.up=new T.Vector3(0,1,0);this.normal=new T.Vector3(0,1,0);this.forward=new T.Vector3(0,0,-1);this.right=new T.Vector3(1,0,0);
-  this.velocity=new T.Vector3();this.attached=true;this.airTime=0;this.zip=null;this.surface='wood';this.speed=0;this.jumpWanted=0;this.lastGround=0;
+  this.velocity=new T.Vector3();this.attached=true;this.weight=1;this.airTime=0;this.zip=null;this.surface='wood';this.speed=0;this.jumpWanted=0;this.lastGround=0;
   this.hit={d:0,n:new T.Vector3(0,1,0),surface:'wood',solid:null};this.a=new T.Vector3();this.b=new T.Vector3();this.before=new T.Vector3();this.q=new T.Quaternion();
   this.teleport(0,0,0,0);
  }
@@ -68,7 +68,7 @@ export class Crawler{
   if(this.jumpWanted>0&&this.airTime<.1&&this.leaving===0&&this.velocity.y<.5){this.velocity.y=0;this.normal.copy(WORLD_UP);this.jump(events);return;}
   const steer=this.wish(input,1,this.a);steer.y=0;this.velocity.addScaledVector(steer,7*dt);
   // Letting go of jump early makes a short hop; holding it hangs on a dragline.
-  this.velocity.y-=GRAVITY*dt*(this.velocity.y>0&&!input.jumpHeld?1.7:1);
+  this.velocity.y-=GRAVITY*this.weight*dt*(this.velocity.y>0&&!input.jumpHeld?1.7:1);
   const drag=Math.hypot(this.velocity.x,this.velocity.z);if(drag>RUN){const k=1-ease(.7,dt)*(1-RUN/drag);this.velocity.x*=k;this.velocity.z*=k;}
   if(input.jumpHeld&&this.airTime>.35&&this.velocity.y<-2.2){this.velocity.y+=(-2.2-this.velocity.y)*ease(9,dt);this.dragline=true;}else this.dragline=false;
   this.velocity.y=Math.max(-14,this.velocity.y);

@@ -76,13 +76,13 @@ function shuffled(list,rnd){const a=list.slice();for(let i=a.length-1;i>0;i--){c
 
 // Same seed, same night: breadcrumbs along each trail, four hard places in four different
 // zones (two of them golden), and middling ones spread out to fill the twenty.
-export function pickMoths(seed){
+export function pickMoths(seed,golden=GOLDEN){
  const rnd=randomFrom(seed),picked=[],perZone={};
  const take=(list,n,limit)=>{for(const a of list){if(!n)return;if(picked.some(p=>p.anchor===a)||(perZone[a.zone+a.tier]||0)>=limit)continue;perZone[a.zone+a.tier]=(perZone[a.zone+a.tier]||0)+1;picked.push({anchor:a,golden:false});n--;}};
  const tier=n=>shuffled(ANCHORS.filter(a=>a.tier===n),rnd);
  for(const [trail,n] of Object.entries(TRAILS))take(shuffled(ANCHORS.filter(a=>a.trail===trail),rnd),n,9);
  take(tier(3),4,1);
- picked.slice(-GOLDEN).forEach(p=>{p.golden=true;});
+ picked.slice(-golden).forEach(p=>{p.golden=true;});
  take(tier(2),PER_NIGHT-picked.length,2);
  for(const p of picked){const r=rnd(),cool=COOL.has(p.anchor.zone);
   p.species=p.golden?SPECIES.gold:r<(cool?.6:.25)?SPECIES.ghost:r<(cool?.75:.62)?SPECIES.tiger:SPECIES.silk;}
@@ -96,9 +96,9 @@ const STRIDE=1.4,CATCH_TIME=.95,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const goal=V(),step=V(),away=V(),closest=V(),axis=V(),fwd=V(),up=V(),side=V(),turn=new T.Quaternion(),basis=new T.Matrix4(),line=new T.Line3(),shot=new T.Line3();
 const clamp01=v=>Math.max(0,Math.min(1,v)),smooth=v=>{const x=clamp01(v);return x*x*(3-2*x);};
 
-export function createSwarm(seed=1,night=1){
+export function createSwarm(seed=1,night=1,gold=GOLDEN){
  const rnd=randomFrom(seed^0x9e3779b9),nerve=1+.07*Math.min(night-1,9);
- const moths=pickMoths(seed).map(({anchor,golden,species},index)=>{
+ const moths=pickMoths(seed,gold).map(({anchor,golden,species},index)=>{
   const home=V(...anchor.pos),perch=anchor.perch&&V(...anchor.perch).addScaledVector(V(...anchor.normal),.045);
   const m={index,id:anchor.id,zone:anchor.zone,tier:anchor.tier,golden,species,scale:golden?1.16:.92+rnd()*.16,warmth:COOL.has(anchor.zone)&&!golden?.12:1,
    home,room:anchor.room,reach:perch?perch.distanceTo(home):anchor.room,perch,normal:V(...anchor.normal),
@@ -426,7 +426,7 @@ export function createMoths(scene,{seed=1,night=1}={}){
 
  const api={
   // seed: dailySeed(date), so everyone hunts the same moths today. night: 1 upwards, more nervous each time.
-  reset(seed,night=1){swarm=createSwarm(seed,night);dLife.fill(0);dTint.array.fill(0);flare=0;draw(0,false);},
+  reset(seed,night=1,gold=GOLDEN){swarm=createSwarm(seed,night,gold);dLife.fill(0);dTint.array.fill(0);flare=0;draw(0,false);},
   // Call once per frame. playerPos: the spider's eyes, or null when nobody is hunting (intro,
   // ending). silkFrom/silkTo only while a line is being shot. Returns the moths caught this
   // frame ({id,zone,golden,pos,by:'touch'|'silk'}); the array is reused, so read it at once.

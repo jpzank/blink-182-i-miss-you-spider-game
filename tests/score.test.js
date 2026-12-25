@@ -21,6 +21,13 @@ test('the cat breaks the chain and takes points, never more than you have',()=>{
  threads(s);assert.equal(addCaught(s),-POINTS.caught);
 });
 
+test('the last chorus pays more for staying, and stops with the song',()=>{
+ const s=createScore();assert.equal(catchMoth(s,198.9).points,50);assert.equal(catchMoth(s,199,A).points,75*2+POINTS.chorus);assert.equal(catchMoth(s,228.9).points,50+POINTS.chorus);assert.equal(catchMoth(s,240).points,50);
+ const r=finalize(s,{elapsed:240,rescues:1});assert.equal(r.rows.find(x=>x.id==='chorus').points,2*POINTS.chorus);assert.equal(r.points,s.points);
+ // Waiting for it is a choice, not a must: thirty seconds of clock are worth three moths of it.
+ assert.equal(30*POINTS.second,3*POINTS.chorus);
+});
+
 test('the breakdown always adds up and shows the bonuses that were missed',()=>{
  const s=createScore();catchMoth(s,3);catchMoth(s,5,{golden:true,airborne:true});threads(s);addDodge(s);addCaught(s);
  const running=s.points,r=finalize(s,{elapsed:200.5,rescues:1,moths:2,total:20});
