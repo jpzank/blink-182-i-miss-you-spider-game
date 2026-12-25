@@ -1,37 +1,41 @@
 import * as T from './vendor/three.module.js';
-import {createScore,catchMoth,addThread,addDodge,addCaught,comboLeft,tick,finalize,dayNumber,dailySeed,loadRecords,saveRecords,applyResult,nextGoal,shareText} from './score.js?v=11';
-import {createMoths} from './moths.js?v=11';
-import {createCat,stepCat,catHud,catPush} from './cat.js?v=11';
-import {refillSilk} from './rules.js?v=11';
+import {createScore,catchMoth,addThread,addDodge,addCaught,comboLeft,tick,finalize,dayNumber,dailySeed,loadRecords,saveRecords,applyResult,nextGoal,shareText} from './score.js?v=12';
+import {createMoths} from './moths.js?v=12';
+import {createCat,stepCat,catHud,catPush} from './cat.js?v=12';
+import {createDeeds} from './deeds.js?v=12';
+import {CYCLE_SECONDS,refillSilk} from './rules.js?v=12';
 // One night in the house: what the spider hunts, what hunts the spider, and
 // what is remembered in the morning. Movement and the three threads live in game.js.
 const storage=()=>localStorage,DODGES=6,clamp=v=>Math.max(0,Math.min(1,v));
-export function createNight({scene,world,solids,crawler,hud,sfx,reduced,onReward,onCaught}){
- const records=loadRecords(storage),moths=createMoths(scene,{seed:dailySeed()});
+export function createNight({scene,world,solids,crawler,hud,sfx,reduced,onReward,onCaught,onThrill,onSilk}){
+ const records=loadRecords(storage),deeds=createDeeds(storage),moths=createMoths(scene,{seed:dailySeed()});
  const spider={x:0,y:0,z:0,noise:0,visible:true,airborne:false,active:true},stare=new T.Vector3(),sight=new T.Vector3(),push={x:0,z:0},toMoth=new T.Vector3(),best=new T.Vector3();
- let number=0,finished=true,score=createScore(),cat=createCat(),now=0,rustle=0,glance=0,grace=0,shot=null,leading=false,last=null;
+ let number=0,finished=true,score=createScore(),cat=createCat(),now=0,rustle=0,glance=0,grace=0,shot=null,leading=false,last=null,hurried=false;
 
  // Tonight's first house is the same for everyone; every finished night after it is new and a little harder.
  function begin(){
+  deeds.begin();
   if(finished)number++;finished=false;score=createScore(number);cat=createCat({night:number});moths.reset((dailySeed()+(number-1)*0x9e3779b1)>>>0,number);
-  now=rustle=glance=0;grace=3;shot=null;leading=false;last=null;hud.reset();
+  now=rustle=glance=0;grace=3;shot=null;leading=hurried=false;last=null;hud.reset();
  }
  // Silk that flies past a moth takes it along.
  function shoot(from,to){shot={from:from.clone(),to:to.clone(),time:.12};rustle=Math.max(rustle,.18);}
  function thump(force){rustle=Math.max(rustle,.2+.6*force);}
  function reward(m,supply){
   const airborne=m.by==='touch'&&!crawler.attached,r=catchMoth(score,now,{golden:m.golden,airborne});refillSilk(supply,0,true,m.golden?3:1);
-  hud.pop(`+${r.points}${r.combo>1?`  ×${r.combo}`:''}${airborne?'  in flight':''}`,m.golden?'gold':'');sfx.collect(r.combo);onReward(m.golden?1:.35+.1*r.combo);
+  hud.pop(`+${r.points}${r.combo>1?`  ×${r.combo}`:''}${airborne?'  in flight':''}`,m.golden?'gold':'');sfx.collect(r.combo);onReward(m.golden?1:.35+.1*r.combo);if(m.golden||r.combo===5&&score.catches.at(-2)!==5)onThrill(.5);celebrate(deeds.moth(r,score));
   if(moths.remaining===0)hud.toast('Not one moth left in the house.',4200);
  }
+ // A new silk is worn at once; the pause screen changes it back.
+ function celebrate(list){for(const {deed,count,silk} of list){hud.pop(deed.name,'gold');hud.toast(`Deed ${count} of ${deeds.list().length}: ${deed.name.toLowerCase()}.${silk?` You now spin ${silk.name.toLowerCase()} silk.`:''}`,4600);sfx.record();if(silk)onSilk(deeds.choose(silk.id));}}
  function loudness(){return Math.max(rustle,crawler.zip?.5:crawler.attached?Math.min(1,crawler.speed/5.4)**1.3:.2);}
  function stepCatBrain(dt,t){
   const c=crawler,p=spider;p.x=c.pos.x;p.y=c.pos.y;p.z=c.pos.z;p.noise=loudness();p.airborne=!c.attached;p.active=grace<=0;
   if((glance-=dt)<0){glance=.14;stare.set(cat.x+Math.sin(cat.yaw)*.3,cat.y+1.3,cat.z+Math.cos(cat.yaw)*.3);sight.copy(c.eye).sub(stare);const d=sight.length();p.visible=d>9?false:solids.raycast(stare,sight.divideScalar(d||1),d-.3)===null;}
   for(const event of stepCat(cat,dt,p)){
    if(event==='notice')sfx.catNotice();else if(event==='alert')sfx.catGrowl();else if(event==='pounce')sfx.catPounce();
-   else if(event==='miss'){sfx.escaped();if(score.dodges<DODGES){const n=addDodge(score);hud.pop(`+${n}  ${cat.near>.6?'whisker close':'dodged'}`,'gold');}onReward(.3);}
-   else if(event==='catch'){const n=addCaught(score);grace=4;sfx.caught();if(n)hud.pop(`−${-n}`,'bad');onCaught();}
+   else if(event==='miss'){sfx.escaped();if(score.dodges<DODGES){const n=addDodge(score);hud.pop(`+${n}  ${cat.near>.6?'whisker close':'dodged'}`,'gold');}onReward(.3);if(cat.near>.6)onThrill(.6);celebrate(deeds.dodge(cat.near));}
+   else if(event==='catch'){const n=addCaught(score);grace=4;sfx.caught();deeds.caught();if(n)hud.pop(`−${-n}`,'bad');onCaught();}
   }
   world.cat.userData.actor?.update(cat,dt,t);
   catPush(cat,c.pos.x,c.pos.y,c.pos.z,push);if(push.x||push.z){c.body.x+=push.x;c.body.z+=push.z;c.settle();}
@@ -41,8 +45,9 @@ export function createNight({scene,world,solids,crawler,hud,sfx,reduced,onReward
   for(const m of moths.update(dt,t,crawler.body,{silkFrom:shot?.from,silkTo:shot?.to,reduced:reduced()}))reward(m,supply);
   if(shot&&(shot.time-=dt)<=0)shot=null;
   if(tick(score,now))sfx.comboLost();
+  if(!hurried&&now>CYCLE_SECONDS-30){hurried=true;hud.toast('Thirty seconds of song left. After that, no time bonus.',4200);}
   if(!leading&&records.nights&&score.points>records.score){leading=true;hud.pop('New best night','gold');sfx.record();}
-  stepCatBrain(dt,t);
+  celebrate(deeds.step(dt,crawler));stepCatBrain(dt,t);
  }
  // The moth closest to where the player is pointing, if silk could reach it.
  function prey(eye,direction,spread,range){
@@ -51,16 +56,18 @@ export function createNight({scene,world,solids,crawler,hud,sfx,reduced,onReward
  }
  function thread(){const n=addThread(score);hud.pop(`+${n}  thread`,'gold');return score.threads;}
  function finish(elapsed){
-  finished=true;const result=finalize(score,{elapsed,moths:score.moths,total:moths.total}),outcome=applyResult(records,result);saveRecords(storage,records);
-  last={result,outcome,records,goal:nextGoal(result,records)};return last;
+  finished=true;const result=finalize(score,{elapsed,moths:score.moths,total:moths.total}),outcome=applyResult(records,result);saveRecords(storage,records);celebrate(deeds.finish(result));
+  last={result,outcome,records,goal:nextGoal(result,records),deeds:deeds.fresh,next:deeds.next()};return last;
  }
- return {begin,step,shoot,thump,prey,thread,finish,
+ return {deeds,begin,step,shoot,thump,prey,thread,finish,
   // Nobody is hunting on the title screen or the ending, but the moths still fly.
   idle(dt,t){moths.update(dt,t,null,{reduced:reduced()});},
   sense(){moths.flare();const near=moths.nearest(crawler.body);return near;},
   spare(seconds){grace=Math.max(grace,seconds);},
   hud(){return {score:score.points,combo:score.combo,comboLeft:comboLeft(score,now),moths:score.moths,total:moths.total,cat:catHud(cat)};},
   share(url){return shareText(last.result,{url,streak:last.outcome.streak});},
+  // What to say when the lights go down.
+  opening(){return number>1&&records.score?`Night ${number}. ${records.score.toLocaleString('en-US')} points to beat. The moths have moved, and she sleeps lighter.`:null;},
   // What the title screen says about earlier nights.
   greeting(){if(!records.nights)return null;const alive=records.lastDay>=dayNumber()-1,parts=[`BEST ${records.score.toLocaleString('en-US')}`,`RANK ${records.rank}`];if(alive&&records.streak>1)parts.push(`${records.streak} NIGHTS IN A ROW`);return parts.join(' · ');},
   get danger(){const s=cat.state;return s==='crouch'||s==='pounce'?1:s==='alert'?(cat.blocked?.15:.25+.45*cat.level):s==='curious'?.15*cat.level:0;},

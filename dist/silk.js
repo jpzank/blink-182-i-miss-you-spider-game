@@ -20,11 +20,11 @@ export function createSilk(scene,capacity=14){
  function strand(){const m=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,transparent:true,depthWrite:false,side:T.DoubleSide,fog:true,uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{from:{value:new T.Vector3()},to:{value:new T.Vector3()},bend:{value:new T.Vector3()},sag:{value:0},wave:{value:0},time:{value:0},width:{value:.0022},opacity:{value:0},color:{value:new T.Color('#efe9d2')}}])});
   const mesh=new T.Mesh(geometry,m);mesh.frustumCulled=false;mesh.visible=false;mesh.userData.noSSAO=true;mesh.name='silk';scene.add(mesh);return {mesh,u:m.uniforms,life:0,fade:0,permanent:false,live:false};}
  for(let i=0;i<capacity;i++)strands.push(strand());
- let turn=0;
+ let turn=0;const tint=new T.Color('#efe9d2');
  // Reuse the oldest strand that is not part of the story.
  function take(){for(let k=0;k<capacity;k++){const s=strands[(turn+k)%capacity];if(!s.permanent&&!s.live){turn=(turn+k+1)%capacity;return s;}}return null;}
- function open(from,to,{permanent=false,live=false,life=9,sag=0,wave=.05,opacity=.75,bend=null}={}){const s=take();if(!s)return null;Object.assign(s,{permanent,live,life,fade:1.6,targetSag:0,strength:opacity});s.u.from.value.copy(from);s.u.to.value.copy(to);s.u.bend.value.copy(bend||new T.Vector3());s.u.sag.value=sag;s.u.wave.value=wave;s.u.opacity.value=opacity;s.mesh.visible=true;return s;}
- return {open,
+ function open(from,to,{permanent=false,live=false,life=9,sag=0,wave=.05,opacity=.75,bend=null}={}){const s=take();if(!s)return null;Object.assign(s,{permanent,live,life,fade:1.6,targetSag:0,strength:opacity});s.u.from.value.copy(from);s.u.to.value.copy(to);s.u.bend.value.copy(bend||new T.Vector3());s.u.sag.value=sag;s.u.wave.value=wave;s.u.opacity.value=opacity;s.u.color.value.copy(tint);s.mesh.visible=true;return s;}
+ return {open,dye(color){tint.set(color);},
   // A live strand is still held: its near end follows the spider; settle() leaves the strand hanging.
   follow(s,point){if(s)s.u.from.value.copy(point);},
   settle(s,sag=.12){if(s){s.live=false;s.targetSag=sag;}},

@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {cycleAt} from './rules.js?v=11';
+import {cycleAt} from './rules.js?v=12';
 
 // The moonlit garden behind the salon: sky, pond, planting, statues, the veiled dancer and the crow.
 // It adds no lights. The moon is an unlit term patched into every material (see moonlit) and its long
@@ -495,12 +495,15 @@ export function createGarden(scene,{glow,earth}={}){
  function disturb(x,z,strength=1){if(Math.hypot(x-POND.x,z-POND.z)>POND.r)return false;const d=drops[next];next=(next+1)%DROPS;d.set(x,z,0,clamp(strength,0,2));return true}
  // From inside the hall the only view of the garden is through its doorway.
  function inView(camera){if(!camera||camera.position.z<-11.6)return true;view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);return frustum.setFromProjectionMatrix(view).intersectsBox(door)}
+ // From deep inside the salon a few hundred leaves are smaller than a pixel.
+ const foliage=group.children.filter(o=>o.isInstancedMesh&&o.material.isMeshLambertMaterial);
  function update(t,dt,{camera}={}){
   if(!settled){settled=true;group.traverse(o=>{o.castShadow=false})} // the baked ground map already holds the shadows
   const step=Number.isFinite(dt)?dt:lastT===null?0:clamp(t-lastT,0,.1);lastT=t;clock+=step;uniforms.uTime.value=clock;
   const cycle=cycleAt(t);crowFlight(cycle,flight);bird.visible=flight.visible;
   if(flight.visible){bird.position.copy(flight.position);bird.rotation.set(flight.pitch,flight.yaw,flight.roll,'YXZ');const m=body.morphTargetInfluences;m[0]=flight.spread*(.5+.5*flight.flap);m[1]=flight.spread*(.5-.5*flight.flap);head.rotation.set(flight.headPitch,flight.headYaw,flight.headTilt,'YXZ');head.morphTargetInfluences[0]=flight.caw}
   group.visible=inView(camera);if(!group.visible)return;
+  const close=!camera||camera.position.z<1;for(const o of foliage)o.visible=close;
   // She turns slowly over the water, thins away and returns, and sinks to the shoulders at 58..76.
   const sink=smooth(58,61,cycle)*smooth(76,73,cycle),pulse=smooth(-1.05,-.2,Math.sin(clock*.19+1.2));dancer.rotation.z=Math.sin(t*.7)*.05;dancer.rotation.y=t*.15;dancer.position.y=mix(.1,-1.75+.2*Math.sin(t),sink);dancer.position.x=-3+Math.sin(t*.14)*.8;fade.value=Math.max(sink,pulse)*(.92+.08*Math.sin(clock*1.7));reflected.value=fade.value*.42;
   dancer.updateMatrixWorld(true);image.matrix.multiplyMatrices(flip,dancer.matrixWorld);image.matrixWorldNeedsUpdate=true;dancerAt.value.set(dancer.position.x,dancer.position.z,fade.value*(1+sink));

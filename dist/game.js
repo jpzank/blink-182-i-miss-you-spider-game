@@ -1,18 +1,18 @@
 import * as T from './vendor/three.module.js';
 import {RoomEnvironment} from './vendor/addons/environments/RoomEnvironment.js';
-import {makeWorld} from './world.js?v=11';
-import {ClipMusic} from './music.js?v=11';
-import {Solids,mansionSolids,furnitureSolids,bedSolids} from './solids.js?v=11';
-import {Crawler,HEIGHT,SILK_RANGE,ZIP_SPEED} from './crawler.js?v=11';
-import {createLegs} from './legs.js?v=11';
-import {createSilk} from './silk.js?v=11';
-import {createInput} from './input.js?v=11';
-import {createPipeline} from './render.js?v=11';
-import {createHud,showEnding} from './hud.js?v=11';
-import {createNight} from './night.js?v=11';
-import {bindSettings} from './settings.js?v=11';
-import {Sfx} from './sfx.js?v=11';
-import {NODES,HOME,createState,connect,cycleAt,birdBlocking,canFinish,formatTime,createSilkSupply,useSilk,refillSilk} from './rules.js?v=11';
+import {makeWorld} from './world.js?v=12';
+import {ClipMusic} from './music.js?v=12';
+import {Solids,mansionSolids,furnitureSolids,bedSolids} from './solids.js?v=12';
+import {Crawler,HEIGHT,SILK_RANGE,ZIP_SPEED} from './crawler.js?v=12';
+import {createLegs} from './legs.js?v=12';
+import {createSilk} from './silk.js?v=12';
+import {createInput} from './input.js?v=12';
+import {createPipeline} from './render.js?v=12';
+import {createHud,showEnding,showDeeds} from './hud.js?v=12';
+import {createNight} from './night.js?v=12';
+import {bindSettings} from './settings.js?v=12';
+import {Sfx} from './sfx.js?v=12';
+import {NODES,HOME,createState,connect,cycleAt,birdBlocking,canFinish,formatTime,createSilkSupply,useSilk,refillSilk} from './rules.js?v=12';
 const $=s=>document.querySelector(s),canvas=$('#world'),state=createState(),music=new ClipMusic(),sfx=new Sfx(),coarse=matchMedia('(pointer:coarse)').matches;
 const settings={steady:matchMedia('(prefers-reduced-motion:reduce)').matches,effects:true,capture:true,sensitivity:1},reduced=()=>settings.steady,hud=createHud({reduced}),toast=hud.toast;
 
@@ -37,17 +37,19 @@ const world=makeWorld(scene);scene.traverse(o=>{if(o.isMesh){o.receiveShadow=tru
 const SPAWN=[-1,0,9],solids=new Solids([...mansionSolids(),...furnitureSolids(),...world.solids]),crawler=new Crawler(solids),legs=createLegs(scene,solids),silk=createSilk(scene);
 legs.visible=false;
 const view={pitch:.03,dip:0,dipSpeed:0,stride:0,fov:FOV},checkpoint=new T.Vector3(...SPAWN),home=new T.Vector3(...HOME),nodeAt=NODES.map(n=>new T.Vector3(...n.pos));
-let supply=createSilkSupply(),stale=true,last=performance.now(),demo=0,travel=null,aim=null,line=null,target=null,prey=null,senseUntil=0,reunionStart=0,blackout=null,crow=false,ending=null;
+let supply=createSilkSupply(),stale=true,last=performance.now(),demo=0,travel=null,aim=null,line=null,target=null,prey=null,senseUntil=0,reunionStart=0,blackout=null,crow=false,ending=null,slow=0;
 const direction=new T.Vector3(),projected=new T.Vector3(),basis=new T.Matrix4(),pitchTurn=new T.Quaternion(),X=new T.Vector3(1,0,0),back=new T.Vector3(),spinneret=new T.Vector3();
 const current=()=>NODES[state.collected.length],playing=()=>state.phase==='playing';
 const night=createNight({scene,world,solids,crawler,hud,sfx,reduced,
  onReward(strength){if(!reduced())effects.flash=Math.max(effects.flash,strength*.5);navigator.vibrate?.(strength>.9?[12,30,18]:10);},
- onCaught(){navigator.vibrate?.(60);dropLine();travel=null;blackout={time:0,done:false,action(){returnToThread();toast('She got you. Freeze when she stares, and leap aside when she crouches.',4800);}};}});
+ // Time holds its breath for the best moments.
+ onThrill(seconds){if(!reduced())slow=Math.max(slow,seconds);},onSilk:s=>silk.dye(s.color),
+ onCaught(){slow=0;navigator.vibrate?.(60);dropLine();travel=null;blackout={time:0,done:false,action(){returnToThread();toast('She got you. Freeze when she stares, and leap aside when she crouches.',4800);}};}});
 const input=createInput(canvas,{playing,onShoot:shoot,onKey:key,
  onLook(yaw,pitch){aim=null;crawler.look(yaw);view.pitch=Math.max(-1.45,Math.min(1.45,view.pitch+pitch));},
  onLockLost(){if(playing())pause();}});
 
-bindSettings(settings,v=>{input.settings.sensitivity=v.sensitivity;input.settings.capture=v.capture;sfx.setMuted(!v.effects);});$('#capture-setting').hidden=!input.lockable;
+silk.dye(night.deeds.silk.color);bindSettings(settings,v=>{input.settings.sensitivity=v.sensitivity;input.settings.capture=v.capture;sfx.setMuted(!v.effects);});$('#capture-setting').hidden=!input.lockable;
 
 // Turn smoothly towards a point, on whatever surface the spider is standing.
 function aimAt(point,duration=1){const {yaw,pitch}=crawler.anglesTo(point);aim={time:0,duration,yaw,done:0,from:view.pitch,to:Math.max(-.9,Math.min(.9,pitch))};}
@@ -72,11 +74,11 @@ function setPhase(phase){state.phase=phase;music.setPhase(phase);document.body.d
 function navigationTarget(){const n=current(),z=crawler.pos.z;if(n?.id==='garden'&&z> -11.4)return {pos:new T.Vector3(4,.6,-11),name:'Exit to the garden'};if(n?.id==='window'&&z< -11.4)return {pos:new T.Vector3(4,.6,-10),name:'Return to the hall'};return {pos:n?nodeAt[state.collected.length]:home,name:n?n.name:'Reunion'};}
 function updateObjective(){const n=current();$('#objective').textContent=n?n.title:'You are no longer alone.';$('#subobjective').textContent=n?n.hint:'The other spider is waiting on the windowsill.';$('#area').textContent=n?n.area:'04 / THE REUNION';$('#count').textContent=`${state.collected.length} / 3`;hud.speak();document.querySelectorAll('.progress i').forEach((el,i)=>el.classList.toggle('done',i<state.collected.length));world.companion.visible=state.collected.length===3;}
 function start(){
- sfx.unlock();sfx.ui();ending=null;showEnding.token=null;state.elapsed=0;state.collected=[];state.rescues=0;supply=createSilkSupply();silk.clear();line=null;blackout=null;effects.fade=0;
+ sfx.unlock();sfx.ui();ending=null;showEnding.token=null;state.elapsed=0;state.collected=[];state.rescues=0;slow=0;supply=createSilkSupply();silk.clear();line=null;blackout=null;effects.fade=0;
  crawler.teleport(...SPAWN);legs.reset();checkpoint.set(...SPAWN);view.pitch=.03;travel=null;aim=null;night.begin();updateObjective();setPhase('playing');input.lock();music.start();
- toast(night.number>1?`Night ${night.number}. The moths have moved, and she sleeps lighter.`:'You are the spider. Walk up any wall, or click to shoot silk and fly to it.',5500);
+ toast(night.opening()||'You are the spider. Walk up any wall, or click to shoot silk and fly to it.',5500);
 }
-function pause(){if(playing())setPhase('paused');}
+function pause(){if(playing()){setPhase('paused');showDeeds(night.deeds,s=>silk.dye(s.color));}}
 function resume(){sfx.unlock();setPhase('playing');input.lock();}
 $('#start').onclick=start;$('#restart').onclick=start;$('#again').onclick=start;$('#pause').onclick=pause;$('#resume').onclick=resume;
 $('#sound').onclick=()=>music.toggle();$('#sense').onclick=sense;$('#interact').onclick=interact;
@@ -149,9 +151,10 @@ function updateHUD(){music.report();const n=current(),nav=navigationTarget(),dis
 const scenery=dt=>({dt,camera,reduced:reduced()});
 function foot(at,side){sfx.step({surface:crawler.surface,speed:crawler.speed/5.4,pan:side*.35});if(crawler.surface==='water')world.garden.disturb(at.x,at.z,.45);}
 let frameCount=0,fpsFrames=0,fpsTime=performance.now();
-function frame(now){requestAnimationFrame(frame);const elapsed=now-last,dt=Math.max(0,Math.min(.05,elapsed/1000));last=now;
+function frame(now){requestAnimationFrame(frame);const elapsed=now-last;let dt=Math.max(0,Math.min(.05,elapsed/1000));last=now;
  // A paused house does not need to be drawn sixty times a second.
  if(state.phase==='paused'&&!stale){sfx.update(dt);return;}stale=false;
+ if(slow>0){slow-=dt;dt*=.3;}
  fpsFrames++;if(now-fpsTime>1000){canvas.dataset.fps=String(Math.round(fpsFrames*1000/(now-fpsTime)));fpsFrames=0;fpsTime=now;}demo+=dt;
  if(playing()){state.elapsed+=dt;stepPlayer(dt);if(playing())night.step(dt,demo,state.elapsed,supply);world.update(music.clock(state.elapsed),state.collected.length,scenery(dt));placeCamera(dt);legs.update(dt,crawler,{line:crawler.zip?.point||null,onStep:foot});silk.update(dt,demo);hud.update(dt,{...night.hud(),silk:supply.amount});pipeline.sample(elapsed);}
  else if(state.phase==='reunion'||state.phase==='won'){night.idle(dt,demo);world.update(music.clock(state.elapsed+demo-reunionStart),3,scenery(dt));silk.update(dt,demo);camera.position.lerp(back.set(9.1,4.55,6.2),Math.min(1,dt*2));camera.up.set(0,1,0);camera.lookAt(10,4.2,7);world.companion.rotation.y=Math.sin(demo*2)*.08;if(state.phase==='reunion'&&demo-reunionStart>3.4)won();}

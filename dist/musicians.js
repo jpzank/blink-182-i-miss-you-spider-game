@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
-import {skin,eye,hairCards} from './skin.js?v=11';
-import {cullPosed} from './batch.js?v=11';
+import {skin,eye,hairCards} from './skin.js?v=12';
+import {cullPosed} from './batch.js?v=12';
 // Strand cards share one neutral texture; each musician's hair colour is applied here.
 const HAIR={'Mark Hoppus hair':'#3a3330','Tom DeLonge hair':'#3d3330','Travis Barker hair':'#262322'};
 // Eight-beat performance loops share the video clock. Each singer has an
