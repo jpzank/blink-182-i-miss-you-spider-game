@@ -5,7 +5,7 @@ import * as T from './vendor/three.module.js';
 // ledge wraps around it. Jumping and silk lines are the only ways to let go.
 export const HEIGHT=.2,EYE=.24;
 const REACH=.13,SNAP=.16,GRAVITY=9.4,WALK=3.1,RUN=5.4,JUMP=4.7;
-export const SILK_RANGE=15,ZIP_SPEED=17;
+export const SILK_RANGE=22,ZIP_SPEED=17;
 const WORLD_UP=new T.Vector3(0,1,0),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=(rate,dt)=>1-Math.exp(-rate*dt);
 
 export class Crawler{

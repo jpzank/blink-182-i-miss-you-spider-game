@@ -1,11 +1,11 @@
 import * as T from './vendor/three.module.js';
-import {createSpider} from './spider.js?v=18';
-import {loadMusicians,loadFurniture} from './musicians.js?v=18';
-import {createAlcove} from './alcove.js?v=18';
-import {createGarden} from './garden.js?v=18';
-import {mergeStatic} from './batch.js?v=18';
-import {createInterior} from './interior.js?v=18';
-import {NODES} from './rules.js?v=18';
+import {createSpider} from './spider.js?v=19';
+import {loadMusicians,loadFurniture} from './musicians.js?v=19';
+import {createAlcove} from './alcove.js?v=19';
+import {createGarden} from './garden.js?v=19';
+import {mergeStatic} from './batch.js?v=19';
+import {createInterior} from './interior.js?v=19';
+import {NODES} from './rules.js?v=19';
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 // Calf skin that has been played: darker toward the hoop, pale and scuffed where the beater lands.
 function skinTexture(){const c=document.createElement('canvas');c.width=c.height=512;const a=c.getContext('2d');let seed=7;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};

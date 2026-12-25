@@ -1,19 +1,19 @@
 import * as T from './vendor/three.module.js';
 import {RoomEnvironment} from './vendor/addons/environments/RoomEnvironment.js';
-import {makeWorld} from './world.js?v=18';
-import {ClipMusic} from './music.js?v=18';
-import {Solids,mansionSolids,furnitureSolids,bedSolids} from './solids.js?v=18';
-import {Crawler,HEIGHT,SILK_RANGE,ZIP_SPEED} from './crawler.js?v=18';
-import {createLegs} from './legs.js?v=18';
-import {createSilk} from './silk.js?v=18';
-import {createInput} from './input.js?v=18';
-import {createPipeline} from './render.js?v=18';
-import {createHud,showEnding,showDeeds} from './hud.js?v=18';
-import {onProgress} from './progress.js?v=18';
-import {createNight} from './night.js?v=18';
-import {bindSettings} from './settings.js?v=18';
-import {Sfx} from './sfx.js?v=18';
-import {CYCLE_SECONDS,NODES,HOME,createState,connect,birdBlocking,canFinish,formatTime,createSilkSupply,useSilk,refillSilk} from './rules.js?v=18';
+import {makeWorld} from './world.js?v=19';
+import {ClipMusic} from './music.js?v=19';
+import {Solids,mansionSolids,furnitureSolids,bedSolids} from './solids.js?v=19';
+import {Crawler,HEIGHT,SILK_RANGE,ZIP_SPEED} from './crawler.js?v=19';
+import {createLegs} from './legs.js?v=19';
+import {createSilk} from './silk.js?v=19';
+import {createInput} from './input.js?v=19';
+import {createPipeline} from './render.js?v=19';
+import {createHud,showEnding,showDeeds} from './hud.js?v=19';
+import {onProgress} from './progress.js?v=19';
+import {createNight} from './night.js?v=19';
+import {bindSettings} from './settings.js?v=19';
+import {Sfx} from './sfx.js?v=19';
+import {CYCLE_SECONDS,NODES,HOME,createState,connect,birdBlocking,canFinish,formatTime,createSilkSupply,useSilk,refillSilk} from './rules.js?v=19';
 const $=s=>document.querySelector(s),canvas=$('#world'),state=createState(),music=new ClipMusic(),sfx=new Sfx(),coarse=matchMedia('(pointer:coarse)').matches;
 const settings={steady:matchMedia('(prefers-reduced-motion:reduce)').matches,effects:true,capture:true,sensitivity:1},reduced=()=>settings.steady,hud=createHud({reduced}),toast=hud.toast;
 
@@ -64,7 +64,7 @@ function shoot(ndc){
  direction.set(ndc?.x||0,ndc?.y||0,.5).unproject(camera).sub(camera.position).normalize();
  // Fingers are blunter than a crosshair, so a tap near a moth counts as a tap on it.
  const moth=night.prey(crawler.eye,direction,coarse?.12:.06,SILK_RANGE);if(moth)direction.copy(moth).sub(crawler.eye).normalize();
- const hit=crawler.aim(direction);if(!hit&&!moth){toast('Nothing there to hold a thread.',1400);return;}
+ const hit=crawler.aim(direction);if(!hit&&!moth){toast(crawler.aim(direction,60)?'Too far for one line. Get a little closer.':'Nothing there to hold a thread.',1600);return;}
  if(!useSilk(supply)){toast('Out of silk. Moths refill it, and so does standing still.',1700);sfx.ui();return;}
  if(line)silk.settle(line);sfx.silkShoot();night.shoot(crawler.eye,hit?hit.point:moth);
  if(!hit){line=null;silk.open(tail(spinneret),moth,{life:1.6,wave:.08});return;}
@@ -79,7 +79,7 @@ function updateObjective(){const n=current();$('#objective').textContent=n?n.tit
 function start(){
  sfx.unlock();sfx.ui();dropLine();senseUntil=0;ending=null;showEnding.token=null;state.elapsed=0;state.collected=[];state.rescues=0;slow=0;supply=createSilkSupply();silk.clear();line=null;blackout=null;effects.fade=0;
  crawler.teleport(...SPAWN);legs.reset();checkpoint.set(...SPAWN);view.pitch=.03;travel=null;aim=null;night.begin();updateObjective();setPhase('playing');input.lock();clearControls();music.start();
- toast(night.opening()||'You are the spider. Walk up any wall, or click to shoot silk and fly to it.',5500);
+ toast(night.opening()||`You are the spider. Walk up any wall, or ${coarse?'tap it':'click'} to shoot silk and fly to it.`,5500);
 }
 // On a short touch screen the video would sit on top of the Silk and Jump buttons.
 // On a short phone the video would sit on the buttons; the song plays on without the picture.
