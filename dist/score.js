@@ -1,6 +1,6 @@
 // Scoring, nightly records and the share card. Pure on purpose: no DOM, and both
 // storage and dates are passed in, so every rule here is covered by node --test.
-import {CYCLE_SECONDS,formatTime} from './rules.js?v=12';
+import {CYCLE_SECONDS,formatTime} from './rules.js?v=13';
 
 // The clock pays in full only from `hunted` moths on, so that rushing past the house is not the best plan.
 export const POINTS={hunted:10,moth:50,golden:200,airborne:25,thread:200,dodge:40,caught:100,second:5,unseen:300,allMoths:500};

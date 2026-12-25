@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {CELL,SITTERS,random,portraitAtlas,nightTrees,cobwebs,webPoint,sootBricks,marble,charcoal,giltOrnament,lostPrints,printRegion} from './paintings.js?v=12';
+import {CELL,SITTERS,random,portraitAtlas,nightTrees,cobwebs,webPoint,sootBricks,marble,charcoal,giltOrnament,lostPrints,printRegion} from './paintings.js?v=13';
 // The living parts of the hall: flames, fireplace, window, dust, portraits,
 // mirror, cobwebs, silk knots and the small lost things on the floor. No real
 // lights are added here: glows are drawn by shaders that brighten what is
@@ -58,6 +58,7 @@ uniform float time,calm,chandelierLight,fireLight,pixels;uniform vec3 gust,watch
 float hash(float n){return fract(sin(n*91.345)*47453.545);}
 // Scene fog, applied by hand because these materials do not use three's lights.
 float haze(float d){return exp(-.000324*d*d);}
+float sq(float v){return v*v;} // pow() of a negative base is undefined
 // Rough light reaching a point from the chandelier, the hearth and the night.
 vec3 lampAt(vec3 p){
  vec3 a=p-vec3(0.,7.9,0.),b=p-vec3(10.6,.8,-.6);
@@ -68,7 +69,7 @@ vec3 lampAt(vec3 p){
 uniform sampler2D trees;
 float moonMask(vec2 uv,float blur){
  vec2 e=smoothstep(vec2(0.),vec2(.05+blur*.12),uv)*smoothstep(vec2(0.),vec2(.05+blur*.12),1.-uv);
- float bar=1.-.85*exp(-pow((uv.x-.5)*mix(46.,16.,blur),2.));
+ float bar=1.-.85*exp(-sq((uv.x-.5)*mix(46.,16.,blur)));
  float twig=textureLod(trees,vec2(.18+uv.x*.42+.006*sin(time*.6+uv.y*5.),.45+uv.y*.4),2.+blur*3.).r;
  return e.x*e.y*bar*(1.-.75*twig);
 }
@@ -76,9 +77,12 @@ float moonAt(vec3 p){float m=0.;for(int i=0;i<2;i++){vec3 q=(shaft[i]*vec4(p,1.)
 `;
 const END='\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
 function shaderMaterial(uniforms,vertexShader,fragmentShader,options={}){
- return new T.ShaderMaterial({uniforms,vertexShader:COMMON+vertexShader,fragmentShader:COMMON+fragmentShader+END,...options});
+ return new T.ShaderMaterial({uniforms,vertexShader:COMMON+vertexShader,fragmentShader:COMMON+fragmentShader+(options.blendDstAlpha===T.OneFactor&&options.blendSrcAlpha===T.OneFactor?SHINE:'')+END,...options});
 }
-const GLOW={transparent:true,depthWrite:false,blending:T.AdditiveBlending};
+// Light is added as it is, and only what really shines raises the alpha that render.js
+// reads as "this glows"; otherwise the dark corners of a quad would bloom as well.
+const GLOW={transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneFactor};
+const SHINE='\ngl_FragColor.a=clamp(max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b))*8.,0.,1.);';
 // Result = screen * (1 + source): a pool of light that keeps the grain of
 // whatever surface lies under it.
 const BRIGHTEN={transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.DstColorFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4};
@@ -145,9 +149,9 @@ function buildCandles(scene,U,candles){
   float k=clamp((h+.06)/1.06,0.,1.),w=.40*sqrt(k)*pow(1.-k,.78)+1e-4,d=abs(x)/w,body=step(-.06,h)*step(h,1.)*smoothstep(1.,.62,d);
   float core=smoothstep(.95,.1,d)*smoothstep(.12,.42,h)*smoothstep(1.02,.55,h);
   vec3 c=body*mix(vec3(1.5,.42,.06),vec3(2.6,1.35,.42),smoothstep(.1,.5,h))+core*vec3(3.2,2.5,1.35);
-  c*=1.-.72*exp(-pow((h-.07)/.13,2.)-pow(x/.055,2.));               // dark zone hugging the wick
+  c*=1.-.72*exp(-sq((h-.07)/.13)-sq(x/.055));               // dark zone hugging the wick
   c=mix(c,vec3(.05,.17,1.05)*body,.8*smoothstep(.24,-.02,h));        // blue where the air feeds it
-  c+=vec3(2.2,.5,.1)*exp(-(pow((h-.02)*14.,2.)+pow(x*26.,2.)));      // glowing wick tip
+  c+=vec3(2.2,.5,.1)*exp(-(sq((h-.02)*14.)+sq(x*26.)));      // glowing wick tip
   float r=length(vec2(q.x,(h-.45)*.85));c+=vec3(1.,.50,.17)*(.20*exp(-r*2.9)+.10*exp(-r*r*2.4))*smoothstep(1.62,.9,r);
   gl_FragColor=vec4(c*power*mist,1.);`,GLOW)),5));
 }
@@ -274,7 +278,7 @@ void main(){
  vec2 e=min(mod(m,vec2(2.2,2.5)),vec2(2.2,2.5)-mod(m,vec2(2.2,2.5)));float edge=min(e.x,e.y*.8),mistN=texture2D(noiseMap,m*.16).r;
  float mist=smoothstep(.55,0.,edge+(mistN-.5)*.7)*.6*smoothstep(5.4,.4,m.y)*(1.-min(drop.z,1.));c=mix(c,vec3(.055,.085,.09)*(1.+lampAt(here)),mist);
  c+=drop.z*vec3(.10,.15,.16)*max(0.,drop.y*.8+.1);
- vec3 N=normalize(vec3(-1.,bend.y*.10,bend.x*.10));float F=.045+.955*pow(1.-abs(dot(V,N)),5.);
+ vec3 N=normalize(vec3(-1.,bend.y*.10,bend.x*.10));float F=.045+.955*pow(max(0.,1.-abs(dot(V,N))),5.);
  c+=roomSeen(here-vec3(.02,0.,0.),reflect(V,N))*F*(1.-mist*.7)*.9;
  gl_FragColor=vec4(mix(vec3(.0086,.0152,.016),c,haze(distance(here,cameraPosition))),1.);`;
 const HERE='varying vec3 here;varying vec2 vUv;void main(){vec4 w=modelMatrix*vec4(position,1.);here=w.xyz;vUv=uv;gl_Position=projectionMatrix*viewMatrix*w;}';
@@ -413,7 +417,7 @@ const dewMaterial=U=>shaderMaterial(U,`varying vec3 n,here;varying float id;attr
  void main(){vec3 N=normalize(n),V=normalize(cameraPosition-here),lamp=lampAt(here)+vec3(1.,.72,.36)*pulse*.5;
   // A drop shows the room upside down: the lamps gather at its lower edge, the
   // floor darkens its crown, and the middle stays clear.
-  float F=pow(1.-max(dot(N,V),0.),2.5),low=smoothstep(.1,-.95,N.y+.25*dot(N,V));
+  float F=pow(max(0.,1.-max(dot(N,V),0.)),2.5),low=smoothstep(.1,-.95,N.y+.25*dot(N,V));
   vec3 L=normalize(here.z<-12.?vec3(-.1,.8,.2):vec3(0.,7.9,0.)-here);float s=pow(max(dot(reflect(-V,N),L),0.),48.),spark=1.+2.*pow(.5+.5*sin(time*1.7+id),12.);
   vec3 c=lamp*(1.3*low*low+.45*F)+(lamp*3.+.5)*s*spark;
   gl_FragColor=vec4(c*haze(distance(here,cameraPosition)),clamp(.16+.55*F+low*.5+s,0.,1.));`,{transparent:true,depthWrite:false});

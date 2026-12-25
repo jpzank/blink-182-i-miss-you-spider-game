@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {cycleAt} from './rules.js?v=12';
+import {cycleAt} from './rules.js?v=13';
 
 // The moonlit garden behind the salon: sky, pond, planting, statues, the veiled dancer and the crow.
 // It adds no lights. The moon is an unlit term patched into every material (see moonlit) and its long
@@ -232,7 +232,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.35,.5,.15)
   // Grass is lit as the lawn it belongs to, not as separate blades with a dark back.
   if(upright)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);');
   s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-{vec3 ml=normalize((viewMatrix*vec4(uMoon,0.)).xyz),me=normalize(vViewPosition);float lit=dot(normal,ml),edge=pow(1.-abs(dot(normal,me)),3.)*smoothstep(-.5,.7,dot(-me,ml));
+{vec3 ml=normalize((viewMatrix*vec4(uMoon,0.)).xyz),me=normalize(vViewPosition);float lit=dot(normal,ml),edge=pow(max(0.,1.-abs(dot(normal,me))),3.)*smoothstep(-.5,.7,dot(-me,ml));
 lit=(max(lit,0.)+max(-lit,0.)*${f(through)})*${f(fill)}${ground?'*bake.r':''};totalEmissiveRadiance+=diffuseColor.rgb*${MOON_TINT}*(lit+edge*${f(rim)});}`)};
  material.customProgramCacheKey=()=>`moonlit ${fill} ${rim} ${through} ${sway} ${!!ground} ${upright} ${dim}`;return material}
 
@@ -247,7 +247,7 @@ vec3 land(vec3 d,vec3 c){float az=atan(d.x,-d.z),e=asin(clamp(d.y,-1.,1.));vec3 
  return mix(c,haze,1.-smoothstep(-.10,.05,e));}`;
 const FRAME_END='\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 function skyMaterial(){const x=V().crossVectors(UP,MOON).normalize(),y=V().crossVectors(MOON,x);
- return new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{...uniforms,uX:{value:x},uY:{value:y}},vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ return new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{...uniforms,uX:{value:x},uY:{value:y}},vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=vec4(p.xy,p.w*.99999,p.w);}',
  fragmentShader:`varying vec3 vD;uniform vec3 uX,uY;uniform sampler2D uMoonMap;${SKY}
 vec3 hash(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yxz+33.33);return fract((q.xxy+q.yzz)*q.zyx);}
 // One possible star per cell, kept clear of the cell edges so neighbours need no lookup.
@@ -268,7 +268,7 @@ void main(){vec2 p=vW.xz,s=(texture2D(uNoise,p*.17+vec2(uTime*.010,uTime*.006)).
  for(int i=0;i<${DROPS};i++){vec4 k=uDrops[i];if(k.w<=0.)continue;vec2 d=p-k.xy;float r=length(d),front=k.z*.85,x=r-front;s+=d/max(r,.04)*cos(x*30.)*exp(-x*x*22.)*k.w*exp(-k.z*1.05)*.55;}
  vec2 d=p-uDancer.xy;float r=length(d);s+=d/max(r,.05)*sin(r*9.-uTime*2.6)*.10*exp(-r*.75)*uDancer.z*smoothstep(.1,.7,r);
  vec3 n=normalize(vec3(-s.x,1.,-s.y)),v=normalize(cameraPosition-vW),q=reflect(-v,n);q.y=abs(q.y)+.02;q=normalize(q);
- float f=.04+.96*pow(1.-max(dot(n,v),0.),4.),cloud;vec3 sky=land(q,skyBase(q,cloud));
+ float f=.04+.96*pow(max(0.,1.-max(dot(n,v),0.)),4.),cloud;vec3 sky=land(q,skyBase(q,cloud));
  vec3 c=mix(vec3(.0035,.0125,.0135),vec3(.010,.032,.030),texture2D(uNoise,p*.09).g);c=mix(c,sky*1.35,f);
  // Glitter path: a tall lobe toward the moon, broken into sparks by the finest noise.
  vec2 m=normalize(uMoon.xz);float along=dot(normalize(-v.xz+s*2.4),m),lift=q.y-uMoon.y,spark=texture2D(uNoise,p*vec2(3.1,4.3)+vec2(uTime*.05,-uTime*.037)).b*texture2D(uNoise,p*vec2(5.3,7.7)-vec2(uTime*.041,uTime*.06)).b;
@@ -291,7 +291,7 @@ void main(){vec3 p=position,n=normal;vFall=0.;vBody=part<.5?1.-min(flow*2.,1.):0
  float b=smoothstep(.9,2.4,p.y);p.x+=b*.07*sin(uTime*.55);p.z+=b*.05*sin(uTime*.41+1.);
  if(uMirror>.5)p.x+=.05*sin(p.y*9.+uTime*1.9);vec4 w=modelMatrix*vec4(p,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*n);vE=cameraPosition-w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`uniform float uTime,uFade,uMirror;uniform vec3 uMoon;uniform sampler2D uNoise;varying vec3 vN,vE,vW;varying float vFall,vBody;
-void main(){if((vW.y-${POND.y.toFixed(3)})*(1.-2.*uMirror)<0.)discard;float dist=length(vE);vec3 e=vE/dist,n=normalize(vN);float face=abs(dot(n,e)),edge=pow(1.-face,1.7),back=pow(max(dot(-e,uMoon),0.),3.),weave=texture2D(uNoise,vW.xy*.9+vec2(0.,uTime*.03)).g;
+void main(){if((vW.y-${POND.y.toFixed(3)})*(1.-2.*uMirror)<0.)discard;float dist=length(vE);vec3 e=vE/dist,n=normalize(vN);float face=abs(dot(n,e)),edge=pow(max(0.,1.-face),1.7),back=pow(max(dot(-e,uMoon),0.),3.),weave=texture2D(uNoise,vW.xy*.9+vec2(0.,uTime*.03)).g;
  float a=mix(.075+.58*edge,.30+.22*edge,vBody)*(1.-.68*vFall*vFall)*(.5+.75*weave)*uFade*exp(-dist*dist*.0004)*smoothstep(.25,.9,dist);
  vec3 c=mix(vec3(.16,.22,.23),vec3(.62,.70,.68),edge)*(.72+back*.6+.3*max(dot(n,uMoon),0.));
  gl_FragColor=vec4(c*a,a*.5);${FRAME_END}}`})}
@@ -378,7 +378,7 @@ export function crowFlight(cycle,out={}){const p=out.position||(out.position=V()
 
 // ---------------------------------------------------------------- the garden
 
-export function createGarden(scene,{glow,earth}={}){
+export async function createGarden(scene,{glow,earth,breathe=()=>{}}={}){
  const group=new T.Group();group.name='Garden';scene.add(group);const colliders=[],limbs=[],candles=[],r=stream(42);
  uniforms.uNoise.value=cloudNoise();uniforms.uHorizon.value=horizonTexture();uniforms.uMoonMap.value=moonTexture();
  const stone=new Pile(),bark=new Pile(),flora=new Pile(),iron=new Pile();
@@ -433,6 +433,7 @@ export function createGarden(scene,{glow,earth}={}){
  flag(THREAD[0],THREAD[1],.46,71);for(let i=0;i<9;i++){const a=i*TAU/9+.2;flag(THREAD[0]+Math.cos(a)*.98,THREAD[1]+Math.sin(a)*.98,.36,80+i*3)}
  statue(stone,STATUES[0],PRAYING,marble,colliders);statue(stone,STATUES[1],MOURNING,marble,colliders);
 
+ await breathe();
  // --- trees, hedges and ivy.
  TREES.forEach((t,k)=>growTree(bark,t,k,limbs,colliders));
  const hedges=[];for(const s of [-1,1])for(let i=0;i<8;i++){const z=-13.5-i*1.9;hedges.push([s*(10.55+r()*.2),.35+r()*.25,z,.82+r()*.3,.85+r()*.75,1.15])}
@@ -440,7 +441,9 @@ export function createGarden(scene,{glow,earth}={}){
  const cores=new Pile(),sprigs=[],leaves=[],greens=['#33473e','#3f5744','#54674e','#2b4038','#5f6d52'].map(c=>new T.Color(c)),tone=(k=1)=>greens[Math.floor(r()*5)].clone().multiplyScalar(k*(.75+r()*.6));
  for(const [x,y,z,rx,ry,rz] of hedges){const core=new T.SphereGeometry(1,12,7),cp=core.attributes.position,cu=core.attributes.uv;for(let i=0;i<cp.count;i++){const k=.64+.2*noise3(cp.getX(i)*2.3+x+60,cp.getY(i)*2.3+50,cp.getZ(i)*2.3+z+60);cp.setXYZ(i,cp.getX(i)*k*rx,cp.getY(i)*k*ry,cp.getZ(i)*k*rz);cu.setXY(i,cu.getX(i)*6,cu.getY(i)*3)}core.computeVertexNormals();cores.add(core,place(x,y,z),p=>{const k=mix(.45,1.15,smooth(0,1.5,p.y));return [k,k,k]});const n=Math.round((rx*ry+ry*rz+rz*rx)*22),inward=Math.abs(x)>10.3?[-Math.sign(x),0]:z<-20?[0,1]:[0,-1];
   for(let i=0;i<n;i++){const a=r()*TAU,h=-.35+r()*1.35,q=Math.sqrt(Math.max(0,1-h*h)),bump=.9+.22*noise3(a*1.6+x+50,h*2+20,z+50),d=V(Math.cos(a)*q,h,Math.sin(a)*q),p=V(x+d.x*rx*bump,y+d.y*ry*bump,z+d.z*rz*bump);if(d.x*inward[0]+d.z*inward[1]<-.25||p.y<.03||Math.abs(p.x)>11.42||p.z<-27.3||p.z>-12.3)continue;d.set(d.x/rx+(r()-.5)*.9,d.y/ry+.35+(r()-.5)*.5,d.z/rz+(r()-.5)*.9).normalize();sprigs.push([aim(p.addScaledVector(d,-.05),d,r()*TAU,.25+r()*.15),tone(mix(.55,1.3,smooth(0,1.4,p.y)))])}
-  colliders.push({kind:'hedge',type:'sphere',c:[x,+(y+ry-Math.max(rx,ry)).toFixed(3),z],r:+Math.max(rx,ry).toFixed(3)})}
+  
+  // Two stacked capsules along the hedge, as deep as its leaves really are.
+  const deep=Math.min(rx,rz)*.95,half=Math.max(0,Math.max(rx,rz)-deep),top=y+ry-deep,[hx,hz]=rx>rz?[half,0]:[0,half];for(const h of [Math.min(top,deep*.6),top])colliders.push({kind:'hedge',type:'capsule',a:[x-hx,h,z-hz],b:[x+hx,h,z+hz],r:deep})}
  // Ivy climbs by a random walk that prefers up, thinning as it goes.
  const ivy=(o,u,x0,length,width=1,lo=-1e3,hi=1e3)=>{const n=u.clone().cross(UP),at=(x,y,d)=>o.clone().addScaledVector(u,x).addScaledVector(n,d).setY(y),stem=[];let x=x0,y=0,h=Math.PI/2+(r()-.5)*.6;const steps=Math.round(length/.1);
   for(let i=0;i<steps;i++){h+=(r()-.5)*.55+(Math.PI/2-h)*.05;x+=Math.cos(h)*.1;if(x<lo||x>hi){x=clamp(x,lo,hi);h=Math.PI-h}y+=Math.sin(h)*.1;if(i%3===0)stem.push(at(x,y,.055));const fade=1-i/steps*.45;
@@ -452,6 +455,7 @@ export function createGarden(scene,{glow,earth}={}){
  const leafMaterial=({map=null,shaded=false,...opts})=>moonlit(new T.MeshLambertMaterial({map,vertexColors:shaded,side:T.DoubleSide}),{fill:1.1,rim:.5,through:.6,dim:.5,...opts});
  add(cores.build(),leafMaterial({map:foliageTexture(),shaded:true}),{ssao:false});scatter(sprigGeometry(),leafMaterial({sway:.03,shaded:true}),sprigs);scatter(leafShape(IVY,.09,.18),leafMaterial({sway:.05}),leaves);
 
+ await breathe();
  // --- grass, reeds and ferns, kept off the paving and out of the water.
  const tufts=[],course=PATH.getSpacedPoints(24),free=(x,z)=>Math.hypot(x-POND.x,z-POND.z)>4.55&&Math.hypot(x-THREAD[0],z-THREAD[1])>1.5&&course.every((p,i)=>Math.hypot(x-p.x,z-p.z)>mix(1.05,.55,i/24))&&STATUES.every(s=>Math.hypot(x-s.x,z-s.z)>.95);
  for(let i=0;i<5200&&tufts.length<800;i++){const x=-11.2+r()*22.4,z=-12.7-r()*14.4,wild=noise3(x*.55+30,5,z*.55+60),edge=smooth(7,10,Math.abs(x))+smooth(-24.5,-26.5,z);if(r()<smooth(.38,.72,wild)*.55+edge*.6&&free(x,z)){const s=.13+r()*.17+edge*.12;tufts.push([place(x,-.03,z,r()*TAU,[s,s*(1+r()*.7),s]),tone(1.1)])}}
@@ -471,6 +475,7 @@ export function createGarden(scene,{glow,earth}={}){
   flora.add(sheet(2,16,(u,v,out)=>{const q=notch+u*(TAU-notch*2),k=v*(1+.03*Math.sin(q*5+i));out.set(Math.cos(q)*k,v>.6?.07*Math.abs(Math.sin(q*1.5+i))*(v-.6)*2+.012:.012,Math.sin(q)*k)}),place(x,POND.y,z,r()*TAU,s),(p,n)=>{const k=.62+.4*noise3(p.x*14,3,p.z*14)+(spoke++%2)*.3;return [c.r*k,c.g*k,c.b*k]});if(pads.length%3===1)rose(flora,V(x+.05,POND.y+.05,z),V(.1,1,.1).normalize(),.21,1.2,[.74,.72,.70],r)}
  for(const {x,z,yaw} of STATUES)for(const [dx,dz,h] of [[-.42,.98,.2],[-.2,1.12,.13],[.08,1.02,.28],[.36,1.1,.17]]){const q=V(dx,0,dz).applyAxisAngle(UP,yaw).add(V(x,0,z));flora.add(lathe([[.075,0],[.05,.012],[.045,h-.03],[.042,h],[.0,h-.012]],9),place(q.x,-.02,q.z),p=>{const k=smooth(-.1,h,p.y);return [.5+.45*k,.4+.28*k,.25+.10*k]});candles.push([q.x,h+.035,q.z])}
 
+ await breathe();
  // --- surfaces.
  const stoneMap=stoneTexture(),barkMap=barkTexture();
  add(stone.build(),moonlit(new T.MeshStandardMaterial({map:stoneMap,bumpMap:stoneMap,bumpScale:.9,roughness:.93,vertexColors:true}),{fill:.9,rim:.8,dim:.62}));

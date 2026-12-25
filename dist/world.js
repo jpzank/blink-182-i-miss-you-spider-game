@@ -1,36 +1,32 @@
 import * as T from './vendor/three.module.js';
-import {createSpider} from './spider.js?v=12';
-import {loadMusicians,loadFurniture} from './musicians.js?v=12';
-import {createAlcove} from './alcove.js?v=12';
-import {createGarden} from './garden.js?v=12';
-import {mergeStatic} from './batch.js?v=12';
-import {createInterior} from './interior.js?v=12';
-import {NODES} from './rules.js?v=12';
+import {createSpider} from './spider.js?v=13';
+import {loadMusicians,loadFurniture} from './musicians.js?v=13';
+import {createAlcove} from './alcove.js?v=13';
+import {createGarden} from './garden.js?v=13';
+import {mergeStatic} from './batch.js?v=13';
+import {createInterior} from './interior.js?v=13';
+import {NODES} from './rules.js?v=13';
 const V=(x,y,z)=>new T.Vector3(x,y,z);
-function texture(kind){const c=document.createElement('canvas');c.width=c.height=512;const a=c.getContext('2d');let seed=39;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
- if(kind==='wood'){a.fillStyle='#45382a';a.fillRect(0,0,512,512);for(let j=0;j<8;j++){a.fillStyle=j%2?'#4b3c2d':'#3f3429';a.fillRect(j*64,0,63,512);for(let i=0;i<150;i++){a.strokeStyle=`rgba(16,12,8,${random()*.15})`;a.beginPath();const x=j*64+random()*62;a.moveTo(x,0);a.bezierCurveTo(x+random()*12,160,x-8,350,x,512);a.stroke()}a.fillStyle='#211b16';a.fillRect(j*64,0,2,512);a.fillRect(j*64,(j%3)*150+20,64,2)}}
- if(kind==='wall'){a.fillStyle='#36413b';a.fillRect(0,0,512,512);for(let y=0;y<512;y+=64)for(let x=0;x<512;x+=64){a.strokeStyle='#495147';a.lineWidth=2;a.beginPath();a.ellipse(x+32,y+32,15,25,0,0,Math.PI*2);a.stroke();a.beginPath();a.moveTo(x+32,y+8);a.bezierCurveTo(x+58,y+35,x+5,y+40,x+32,y+55);a.stroke()}}
- if(kind==='rug'){a.fillStyle='#432d29';a.fillRect(0,0,512,512);for(let i=0;i<7;i++){a.strokeStyle=['#927a53','#594c37','#273933'][i%3];a.lineWidth=6;a.strokeRect(10+i*10,10+i*10,492-i*20,492-i*20)}for(let y=96;y<440;y+=60)for(let x=95;x<440;x+=65){a.strokeStyle='#887955';a.lineWidth=2;a.beginPath();a.moveTo(x,y-22);a.lineTo(x+17,y);a.lineTo(x,y+22);a.lineTo(x-17,y);a.closePath();a.stroke();a.fillStyle='#69705a';a.fillRect(x-3,y-3,6,6)}}
- if(kind==='stone'){a.fillStyle='#40504b';a.fillRect(0,0,512,512);for(let i=0;i<9000;i++){a.fillStyle=`rgba(${random()>.5?'160,172,142':'10,20,20'},${random()*.13})`;a.fillRect(random()*512,random()*512,random()*12+2,random()*5+1)}}
- const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;return t;}
 function glowTexture(){const c=document.createElement('canvas');c.width=c.height=64;const a=c.getContext('2d'),g=a.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,243,199,1)');g.addColorStop(.14,'rgba(255,210,131,.8)');g.addColorStop(.45,'rgba(234,158,83,.14)');g.addColorStop(1,'rgba(220,150,90,0)');a.fillStyle=g;a.fillRect(0,0,64,64);return new T.CanvasTexture(c)}
-export function makeWorld(scene){
+// Lets the page breathe between two long stretches of building.
+const breathe=()=>new Promise(r=>setTimeout(r));
+export async function makeWorld(scene){
  const band=loadMusicians(scene),furniture=loadFurniture(scene);const architecture=new T.Group();scene.add(architecture);const walkables=[],candles=[],glow=glowTexture();
  const mat=(color,roughness=.85,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
  const wood=mat('#5a4130'),dark=mat('#182321'),gold=mat('#8e784f',.43,.7),stone=mat('#6c7265'),cream=mat('#c0bca2'),black=mat('#171e1f'),red=mat('#5b252b');
- wood.map=texture('wood');
- const floorMat=mat('#a99e80');floorMat.map=texture('wood');floorMat.map.repeat.set(6,6);
- const wallMat=mat('#8b9989');wallMat.map=texture('wall');wallMat.map.repeat.set(5,2);
- const rugMat=mat('#bfb396');rugMat.map=texture('rug');const stoneMat=mat('#778d80');stoneMat.map=texture('stone');stoneMat.map.repeat.set(5,5);
+ const floorMat=mat('#a99e80');
+ const wallMat=mat('#8b9989');
+ const rugMat=mat('#bfb396'),stoneMat=mat('#778d80');
  const loader=new T.TextureLoader();
- function pbr(material,name,repeat=[1,1],strength=.7){for(const [channel,slot] of [['Diffuse','map'],['nor_gl','normalMap'],['rough','roughnessMap']]){const tex=loader.load(`./textures/${name}_${channel}.jpg`);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(...repeat);tex.anisotropy=4;if(channel==='Diffuse')tex.colorSpace=T.SRGBColorSpace;material[slot]=tex;}material.normalScale=new T.Vector2(strength,strength);material.needsUpdate=true;}
+ // Materials that share an image share its upload, whatever their tiling.
+ const sheets=new Map(),sheet=url=>{let s=sheets.get(url);if(!s){s={copies:[]};s.first=loader.load(url,()=>s.copies.forEach(t=>{t.needsUpdate=true;}));sheets.set(url,s);}const t=s.first.clone();s.copies.push(t);if(s.first.image)t.needsUpdate=true;return t;};
+ function pbr(material,name,repeat=[1,1],strength=.7){for(const [channel,slot] of [['Diffuse','map'],['nor_gl','normalMap'],['rough','roughnessMap']]){const tex=sheet(`./textures/${name}_${channel}.jpg`);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(...repeat);tex.anisotropy=4;if(channel==='Diffuse')tex.colorSpace=T.SRGBColorSpace;material[slot]=tex;}material.normalScale=new T.Vector2(strength,strength);material.needsUpdate=true;}
  pbr(floorMat,'wood_floor_worn',[5,5],.85);floorMat.color.set('#a59881');floorMat.roughness=.92;
  pbr(wood,'wood_floor_worn',[1,2],.35);wood.color.set('#6b4b32');
- pbr(wallMat,'worn_plaster_wall',[3,2],.65);wallMat.color.set('#7c7762');
  pbr(stoneMat,'forest_floor',[5,5],.85);stoneMat.color.set('#8d9785');
  pbr(red,'quatrefoil_jacquard_fabric',[2,2],.4);red.color.set('#663635');
  pbr(cream,'quatrefoil_jacquard_fabric',[3,3],.25);cream.color.set('#c3bba7');cream.map=null;
- const panelling=loader.load('./textures/manor-panelling-v4.jpg');panelling.colorSpace=T.SRGBColorSpace;panelling.wrapS=T.RepeatWrapping;panelling.repeat.set(2,1);panelling.anisotropy=8;wallMat.map=panelling;wallMat.normalMap=null;wallMat.roughnessMap=null;wallMat.color.set('#b9b7a6');wallMat.bumpMap=panelling;wallMat.bumpScale=.025;
+ const panelling=loader.load('./textures/manor-panelling-v4.jpg');panelling.colorSpace=T.SRGBColorSpace;panelling.wrapS=T.RepeatWrapping;panelling.repeat.set(2,1);panelling.anisotropy=8;wallMat.map=panelling;wallMat.color.set('#b9b7a6');wallMat.bumpMap=panelling;wallMat.bumpScale=.025;
  const carpet=loader.load('./textures/persian-rug-v4.jpg');carpet.colorSpace=T.SRGBColorSpace;carpet.anisotropy=8;rugMat.map=carpet;rugMat.color.set('#cdc5b8');
  rugMat.normalMap=red.normalMap;rugMat.normalScale=new T.Vector2(.3,.3);rugMat.roughness=1;
  const silkMat=new T.MeshBasicMaterial({color:'#d4d0bc',transparent:true,opacity:.46,depthWrite:false});
@@ -93,7 +89,7 @@ export function makeWorld(scene){
   }
  }
  for(let z of [-8,2,9])for(let x of [-10.8,10.8]){box(x,2.9,z,.3,.2,.5,gold);box(Math.sign(x)*11.2,2.87,z,.7,.1,.14,gold);box(Math.sign(x)*11.44,2.75,z,.12,.7,.34,gold);candle(x,3,z,.6)}
- const garden=createGarden(scene,{glow,earth:stoneMat});walkables.push(...garden.walkables);
+ await breathe();const garden=await createGarden(scene,{glow,earth:stoneMat,breathe});await breathe();walkables.push(...garden.walkables);
  let seed=42;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
  // Small domestic detail: books, glass and floor fibres.
  for(let i=0;i<8;i++){const o=box(5.4+i*.12,.12,5,.09,.24,.4,i%2?red:wood);o.rotation.z=.15*i}
@@ -122,14 +118,15 @@ export function makeWorld(scene){
  if(role==='drummer'){const drum=cyl(0,.75,1,.8,.8,.7,wood,g);drum.rotation.x=Math.PI/2;const skin=cyl(0,.75,1.37,.76,.76,.035,drumSkin,g);skin.rotation.x=Math.PI/2;for(let s of [-1,1]){cyl(s*1.05,1.7,.7,.45,.45,.45,wood,g);cyl(s*1.05,1.94,.7,.44,.44,.025,drumSkin,g);cyl(s*1.4,1.3,.8,.025,.025,2.6,gold,g);const profile=[new T.Vector2(0,.07),new T.Vector2(.12,.07),new T.Vector2(.2,.01),new T.Vector2(.62,-.03),new T.Vector2(.65,-.035)];mesh(new T.LatheGeometry(profile,40),gold,s*1.4,2.6,.8,g);for(let a=0;a<3;a++){const k=a*Math.PI*2/3;link(V(s*1.4,.15,.8),V(s*1.4+Math.cos(k)*.45,.025,.8+Math.sin(k)*.45),.02,chrome,g);}if(s===1){cyl(0,.7,0,.035,.035,1.4,chrome,g);cyl(0,1.4,0,.4,.4,.16,black,g)}}}
  else{cyl(.2,1.5,1.15,.025,.025,3,gold,g);const mic=ball(.2,3.32,1.15,.115,chrome,g,[.72,1.65,1]);for(let i=0;i<7;i++){const ring=torus(.2,3.19+i*.04,1.15,.091,.009,black,g);ring.rotation.x=Math.PI/2;}for(let a=0;a<3;a++){const k=a*Math.PI*2/3;link(V(.2,.18,1.15),V(.2+Math.cos(k)*.4,.015,1.15+Math.sin(k)*.4),.02,chrome,g);}}return g}
  for(let i=0;i<10;i++){const a=i*Math.PI/5;link(V(Math.cos(a)*.77,1.17+Math.sin(a)*.77,-7.55),V(Math.cos(a)*.77,1.17+Math.sin(a)*.77,-6.75),.016,gold);};
- instruments(-2.8,-6.6,'bass');instruments(2.4,-6.1,'guitar');instruments(0,-8.1,'drummer');mergeStatic(bandProps);
+ instruments(-2.8,-6.6,'bass');instruments(2.4,-6.1,'guitar');instruments(0,-8.1,'drummer');mergeStatic(bandProps);await breathe();
  const alcove=createAlcove(scene,{wood,red,gold,cream},walkables,(x,y,z)=>candles.push({x,y:y-.62,z,h:.59})),cat=alcove.cat;
  function spider(x,y,z,size=.2){const g=createSpider(size/.2);g.position.set(x,y,z);scene.add(g);return g;}
  const companion=spider(10,4.02,7,.18);companion.visible=false;
  function thread(points,parent=architecture,material=silkMat){const curve=new T.CatmullRomCurve3(points);return mesh(new T.TubeGeometry(curve,30,.0015,4,false),material,0,0,0,parent)}
  for(let i=0;i<12;i++){const a=i*Math.PI/6;thread([V(10,4.3,7),V(10+Math.cos(a)*.65,4.3+Math.sin(a)*.65-.06,7.1),V(10+Math.cos(a)*1.2,4.3+Math.sin(a)*1.2,7.4)]);}
  for(let ring=1;ring<=7;ring++){const points=[];for(let i=0;i<=48;i++){const a=i*Math.PI/24,r=ring*.145;points.push(V(10+Math.cos(a)*r,4.3+Math.sin(a)*r-.035*Math.sin(a*6)**2,7+.32*r*r));}thread(points);}
- const interior=createInterior(scene,{architecture,wood,black,gold,wall:wallMat,rug:rugMat,candles,nodes:NODES}),nodes=interior.nodes;
+ await breathe();const interior=createInterior(scene,{architecture,wood,black,gold,wall:wallMat,rug:rugMat,candles,nodes:NODES}),nodes=interior.nodes;
+ await breathe();
  // Broken route, visible against the dark wall.
  thread([V(-8,.15,8),V(-9,2,5),V(-9,4.8,-2),V(-9,6.25,-7)]);
  // Merge static architecture by material to keep mobile draw calls down.

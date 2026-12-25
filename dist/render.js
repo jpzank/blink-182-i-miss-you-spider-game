@@ -90,7 +90,7 @@ void main(){
 // What glows: anything drawn additively (it pushes the half-float alpha above 1: flames, halos, silk)
 // and opaque glints far above what stage light reaches on skin, shirts or the drum head.
 const BRIGHT=HEAD+`uniform sampler2D tMap;
-vec4 pick(vec2 uv){vec4 s=texture(tMap,uv);float l=max(s.r,max(s.g,s.b));
+vec4 pick(vec2 uv){vec4 s=texture(tMap,uv);float l=max(s.r,max(s.g,s.b));if(!(l<1e4))return vec4(0.,0.,0.,1.);
  vec3 c=min(s.rgb,vec3(6.))*max(clamp((s.a-1.)*1.4,0.,1.),smoothstep(2.6,5.5,l));
  return vec4(c,1.)/(1.+max(c.r,max(c.g,c.b)));} // weighted so one hot pixel cannot sparkle
 void main(){vec2 t=1./vec2(textureSize(tMap,0));vec4 s=pick(vUv+t*vec2(-1.,-1.))+pick(vUv+t*vec2(1.,-1.))+pick(vUv+t*vec2(-1.,1.))+pick(vUv+t*vec2(1.,1.));o=vec4(s.rgb/s.a,1.);}`;

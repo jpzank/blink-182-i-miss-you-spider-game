@@ -91,6 +91,8 @@ export function mansionSolids(){
   box([-9,2.94,1.07],[1.6,.06,7.52],{...C,pitch:RISE}),
   // Window balcony and drapes.
   box([9.5,3.85,5.5],[2,.15,2.5],W),...[3.2,7.8].map(z=>box([10.94,6,z],[.14,2.8,.6],C)),
+  // Wall candles on their brackets, and the row of books on the floor.
+  ...both(s=>[-8,2,9].flatMap(z=>[box([s*10.8,2.92,z],[.18,.1,.25],S),box([s*11.2,2.87,z],[.35,.05,.07],S),capsule([s*10.8,3,z],[s*10.8,3.55,z],.055,S)])),box([5.82,.12,5],[.47,.12,.2],W),
   // The chimney piece and the lost things on the floor come from interior.js, and
   // everything in the garden from garden.js: both measure themselves.
   // Chandelier: two rings, spokes and the rod to the ceiling.

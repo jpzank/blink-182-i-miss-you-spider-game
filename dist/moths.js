@@ -346,18 +346,19 @@ function mothMaterial(map,ghost){
    .replace('#include <lights_physical_pars_fragment>',T.ShaderChunk.lights_physical_pars_fragment.replace(LAMBERT,LAMBERT+'\nreflectedLight.directDiffuse+=vWing*.4*saturate(-dot(geometryNormal,directLight.direction))*directLight.color*BRDF_Lambert(material.diffuseContribution);'))
    .replace('#include <emissivemap_fragment>',`{
  vec3 lamp=mix(vec3(.5,.8,.86),vec3(1.,.64,.33),vLook.x);float away=length(vViewPosition),far=smoothstep(1.5,9.,away);
- float graze=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.),edge=vWing*(1.-smoothstep(.52,.95,sampledDiffuseColor.a));
+ float graze=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),3.),edge=vWing*(1.-smoothstep(.52,.95,sampledDiffuseColor.a));
  totalEmissiveRadiance+=lamp*vLook.y*(diffuseColor.rgb*mix(.3,.75,far)+edge*mix(.12,.4,far)+graze*(1.-vWing*.6)*.22);
 }`+(ghost?'\ndiffuseColor.a=.26*vLook.w;':''));
  };
  m.customProgramCacheKey=()=>'moth'+ghost;return m;
 }
-function haloMaterial(){return new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+// Alpha follows the light, so the unlit corners of the quad do not count as glowing in render.js.
+function haloMaterial(){return new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneFactor,
  vertexShader:`varying vec2 vAt;varying vec3 vTint;void main(){vec4 c=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float d=length(c.xyz);
  // Far away the glow sits in front of the moth, never smaller than a glint and a little
  // stronger: across the hall it is what catches the eye. Close by it stays behind the wings.
  float far=smoothstep(1.5,6.,d);vAt=position.xy*2.;vTint=instanceColor*smoothstep(.3,1.6,d)*(1.+far*1.3);c.xyz*=1.-.3*far/d;c.xy+=position.xy*max(instanceMatrix[0][0],d*.045);gl_Position=projectionMatrix*c;}`,
- fragmentShader:`varying vec2 vAt;varying vec3 vTint;void main(){float r=max(0.,1.-length(vAt));gl_FragColor=vec4(vTint*(r*r*.55+pow(r,7.)*.6),1.);
+ fragmentShader:`varying vec2 vAt;varying vec3 vTint;void main(){float r=max(0.,1.-length(vAt));vec3 c=vTint*(r*r*.55+pow(r,7.)*.6);gl_FragColor=vec4(c,clamp(max(c.r,max(c.g,c.b))*8.,0.,1.));
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`});}

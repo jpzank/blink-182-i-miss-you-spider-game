@@ -1,9 +1,9 @@
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {RoundedBoxGeometry} from './vendor/addons/geometries/RoundedBoxGeometry.js';
-import {bindCat} from './cat.js?v=12';
-import {fieldFromTriangles} from './solids.js?v=12';
-import {mergeStatic,cullPosed} from './batch.js?v=12';
+import {bindCat} from './cat.js?v=13';
+import {fieldFromTriangles} from './solids.js?v=13';
+import {mergeStatic,cullPosed} from './batch.js?v=13';
 
 // The reclining scene lives beside the salon window, within the existing map.
 // Its cover trails onto the floor so a spider can climb up to the mattress.
