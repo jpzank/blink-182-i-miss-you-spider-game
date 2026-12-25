@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.js';
-import {createScore,catchMoth,addThread,addDodge,addCaught,comboLeft,tick,finalize,dayNumber,dailySeed,loadRecords,saveRecords,applyResult,nextGoal,shareText} from './score.js?v=10';
-import {createMoths} from './moths.js?v=10';
-import {createCat,stepCat,catHud,catPush} from './cat.js?v=10';
-import {refillSilk} from './rules.js?v=10';
+import {createScore,catchMoth,addThread,addDodge,addCaught,comboLeft,tick,finalize,dayNumber,dailySeed,loadRecords,saveRecords,applyResult,nextGoal,shareText} from './score.js?v=11';
+import {createMoths} from './moths.js?v=11';
+import {createCat,stepCat,catHud,catPush} from './cat.js?v=11';
+import {refillSilk} from './rules.js?v=11';
 // One night in the house: what the spider hunts, what hunts the spider, and
 // what is remembered in the morning. Movement and the three threads live in game.js.
 const storage=()=>localStorage,DODGES=6,clamp=v=>Math.max(0,Math.min(1,v));

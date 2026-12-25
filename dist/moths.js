@@ -25,9 +25,9 @@ export const ANCHORS=[
  spot('gallery-corridor','gallery',2,[.8,6.95,-10.3],.73,[.8,6,-10.3]),
  spot('gallery-far-end','gallery',3,[10.3,7.1,-10.3],.88,[10.3,6,-10.3]),
  spot('west-candle','stairs',2,[-10.3,4.4,2],.69,[-11.41,4.4,2],EAST),
- spot('portrait-frame','stairs',2,[-10.8,6.9,5],.77,[-11.5,6.1,5]),
- spot('north-west-candle','stage',2,[-10.7,4.3,-8.4],.56,[-11.825,4.3,-8.4],EAST),
- spot('north-east-candle','stage',2,[10.7,4.3,-8.4],.56,[11.825,4.3,-8.4],WEST),
+ spot('portrait-frame','stairs',2,[-10.7,6.9,5],.7,[-11.5,6.1,5]),
+ spot('north-west-candle','stage',2,[-10.7,4.3,-8.4],.56,[-11.49,4.3,-8.4],EAST),
+ spot('north-east-candle','stage',2,[10.7,4.3,-8.4],.56,[11.49,4.3,-8.4],WEST),
  spot('bass-microphone','stage',2,[-2.6,4.7,-5.2],.58,[-2.6,3.93,-5.45]),
  spot('guitar-microphone','stage',2,[2.6,4.7,-4.7],.59,[2.6,3.93,-4.95]),
  spot('left-cymbal','stage',2,[-1.7,3.9,-7.2],.6,[-1.55,3.09,-7.3]),
@@ -59,10 +59,10 @@ export const ANCHORS=[
  spot('rose-stems','garden',2,[7.9,2.4,-19.6],.74,null),
  spot('pond-rim','pond',2,[3.1,1.05,-21.2],.72,[3.1,-.02,-21.2]),
  spot('pond-middle','pond',3,[.2,1.1,-20],.78,null),
- spot('west-statue','garden',2,[-7.4,4.1,-24.4],.6,[-7.1,2.945,-24.86]),
- spot('east-statue','garden',3,[8.45,4.1,-24.5],.85,[8.1,2.94,-24.89]),
- spot('west-railing','garden',3,[-10.9,5.9,-13.2],.78,[-11.7,5.2,-13.8]),
- spot('east-railing','garden',3,[11,5.9,-18.2],.73,[11.7,5.2,-18.2]),
+ spot('west-statue','garden',2,[-7.4,4.5,-24.4],.6,[-7,3.64,-25]),
+ spot('east-statue','garden',3,[8.45,4.6,-24.3],.8,[8,3.67,-25]),
+ spot('west-railing','garden',3,[-10.9,5.9,-13.2],.78,[-11.7,5.15,-13.8]),
+ spot('east-railing','garden',3,[11,5.9,-18.2],.73,[11.7,5.15,-18.2]),
 ];
 
 

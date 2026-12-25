@@ -80,7 +80,7 @@ export function mansionSolids(){
  return [
   plane([0,1,0],.012,W),
   // Shell of the house. Inner faces sit where the pilasters and panels are.
-  box([-11.95,5,-.2],[.45,5,12],W),box([11.95,5,-.2],[.45,5,12],W),box([0,5,11.95],[12,5,.45],W),box([0,9.86,-.2],[12,.5,12],W),
+  box([-11.95,5,-.2],[.45,5,12],W),box([11.95,5,-7.6],[.45,5,4.6],W),box([11.95,5,6.8],[.45,5,5],W),box([11.95,6.65,-.6],[.45,3.35,2.4],W),box([0,5,11.95],[12,5,.45],W),box([0,9.86,-.2],[12,.5,12],W),
   box([-5.5,5,-12],[6.5,5,.2],W),box([9.5,5,-12],[2.5,5,.2],W),box([4,8.9,-12],[3,1.1,.2],W),
   // Stage, curtains, gilded columns and the curved lintel.
   box([0,.2,-7],[6,.215,2],W),...both(s=>[box([s*5.8,4.5,-9],[.175,4.1,.2],W),box([s*5.95,4.45,-9.47],[1.42,4.15,.2],C),box([s*5.85,7.5,-8.6],[.18,1.5,.25],W)]),...arch,
@@ -91,8 +91,8 @@ export function mansionSolids(){
   box([-9,2.94,1.07],[1.6,.06,7.52],{...C,pitch:RISE}),
   // Window balcony and drapes.
   box([9.5,3.85,5.5],[2,.15,2.5],W),...[3.2,7.8].map(z=>box([10.94,6,z],[.14,2.8,.6],C)),
-  // Chimney piece.
-  box([11.2,1.6,-.6],[.72,1.6,2.4],S),box([10.8,3.2,-.6],[1,.175,2.65],W),box([11.6,5.5,-.6],[.27,2.15,1.7],S),
+  // The chimney piece and the lost things on the floor come from interior.js, and
+  // everything in the garden from garden.js: both measure themselves.
   // Chandelier: two rings, spokes and the rod to the ceiling.
   ring([0,7.8,0],2.2,.1,S),ring([0,8.8,0],1,.07,S),capsule([0,8,0],[0,10,0],.06,S),...spokes,
   // Garden walls and railings. They continue outwards far past the player's

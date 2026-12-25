@@ -1,18 +1,18 @@
 import * as T from './vendor/three.module.js';
 import {RoomEnvironment} from './vendor/addons/environments/RoomEnvironment.js';
-import {makeWorld} from './world.js?v=10';
-import {ClipMusic} from './music.js?v=10';
-import {Solids,mansionSolids,furnitureSolids,bedSolids} from './solids.js?v=10';
-import {Crawler,HEIGHT,SILK_RANGE,ZIP_SPEED} from './crawler.js?v=10';
-import {createLegs} from './legs.js?v=10';
-import {createSilk} from './silk.js?v=10';
-import {createInput} from './input.js?v=10';
-import {createPipeline} from './render.js?v=10';
-import {createHud,showEnding} from './hud.js?v=10';
-import {createNight} from './night.js?v=10';
-import {bindSettings} from './settings.js?v=10';
-import {Sfx} from './sfx.js?v=10';
-import {NODES,HOME,createState,connect,cycleAt,birdBlocking,canFinish,formatTime,createSilkSupply,useSilk,refillSilk} from './rules.js?v=10';
+import {makeWorld} from './world.js?v=11';
+import {ClipMusic} from './music.js?v=11';
+import {Solids,mansionSolids,furnitureSolids,bedSolids} from './solids.js?v=11';
+import {Crawler,HEIGHT,SILK_RANGE,ZIP_SPEED} from './crawler.js?v=11';
+import {createLegs} from './legs.js?v=11';
+import {createSilk} from './silk.js?v=11';
+import {createInput} from './input.js?v=11';
+import {createPipeline} from './render.js?v=11';
+import {createHud,showEnding} from './hud.js?v=11';
+import {createNight} from './night.js?v=11';
+import {bindSettings} from './settings.js?v=11';
+import {Sfx} from './sfx.js?v=11';
+import {NODES,HOME,createState,connect,cycleAt,birdBlocking,canFinish,formatTime,createSilkSupply,useSilk,refillSilk} from './rules.js?v=11';
 const $=s=>document.querySelector(s),canvas=$('#world'),state=createState(),music=new ClipMusic(),sfx=new Sfx(),coarse=matchMedia('(pointer:coarse)').matches;
 const settings={steady:matchMedia('(prefers-reduced-motion:reduce)').matches,effects:true,capture:true,sensitivity:1},reduced=()=>settings.steady,hud=createHud({reduced}),toast=hud.toast;
 
@@ -34,7 +34,7 @@ const gardenLight=new T.PointLight('#8acbd1',120,26,1.5);gardenLight.position.se
 const world=makeWorld(scene);scene.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.castShadow=!o.material.transparent&&!o.userData.noCast;}});
 
 // -------------------------------------------------------------------- player
-const SPAWN=[-1,0,9],solids=new Solids([...mansionSolids(),...furnitureSolids()]),crawler=new Crawler(solids),legs=createLegs(scene,solids),silk=createSilk(scene);
+const SPAWN=[-1,0,9],solids=new Solids([...mansionSolids(),...furnitureSolids(),...world.solids]),crawler=new Crawler(solids),legs=createLegs(scene,solids),silk=createSilk(scene);
 legs.visible=false;
 const view={pitch:.03,dip:0,dipSpeed:0,stride:0,fov:FOV},checkpoint=new T.Vector3(...SPAWN),home=new T.Vector3(...HOME),nodeAt=NODES.map(n=>new T.Vector3(...n.pos));
 let supply=createSilkSupply(),stale=true,last=performance.now(),demo=0,travel=null,aim=null,line=null,target=null,prey=null,senseUntil=0,reunionStart=0,blackout=null,crow=false,ending=null;
@@ -112,14 +112,14 @@ function stepPlayer(dt){
  if(travel){stepTravel(dt);return;}
  const floating=crawler.dragline;
  for(const e of crawler.step(dt,wish)){
-  if(e.type==='land'){view.dipSpeed-=(.5+e.force*1.6)*(reduced()?.3:1);dropLine();sfx.land(e.force);night.thump(e.force);}
+  if(e.type==='land'){view.dipSpeed-=(.5+e.force*1.6)*(reduced()?.3:1);dropLine();sfx.land(e.force);night.thump(e.force);if(e.surface==='water')world.garden.disturb(crawler.pos.x,crawler.pos.z,.6+e.force);}
   if(e.type==='arrive')sfx.silkAttach();if(e.type==='release')dropLine();if(e.type==='jump')sfx.jump();
  }
  if(crawler.dragline&&!floating)sfx.silkShoot();
  if(line)silk.follow(line,tail(spinneret));
  refillSilk(supply,dt,crawler.attached);
  // The fire pushes back before it can hurt.
- if(crawler.pos.x>9.55&&crawler.pos.x<10.5&&crawler.pos.y<1.7&&Math.abs(crawler.pos.z+.6)<1.35){crawler.zip=null;dropLine();crawler.attached=false;crawler.airTime=0;crawler.velocity.set(-5,3.4,0);toast('Too hot!',1200);}
+ if(crawler.pos.x>10.35&&crawler.pos.y<1.9&&Math.abs(crawler.pos.z+.6)<1.45){crawler.zip=null;dropLine();crawler.attached=false;crawler.airTime=0;crawler.velocity.set(-5,3.4,0);toast('Too hot!',1200);}
  if(crawler.pos.y< -3){returnToThread();toast('Your safety thread brought you back.');}
 }
 // What the house sounds and looks like from here.
@@ -146,16 +146,17 @@ function updateHUD(){music.report();const n=current(),nav=navigationTarget(),dis
  $('#interact').hidden=!canInteract();$('#action-label').textContent=n?(n.id==='window'&&birdBlocking(music.clock(state.elapsed))?'Wait for the bird to pass':'Weave and cross'):'Find the other spider';
  const clock=cycleAt(music.clock(state.elapsed));$('#clock').textContent=`${formatTime(clock)} / 3:49`;$('#cycle-fill').style.width=`${clock/229*100}%`;
  camera.getWorldDirection(direction);prey=travel?null:night.prey(crawler.eye,direction,.06,SILK_RANGE);target=travel||crawler.zip?null:crawler.aim(direction);$('.crosshair').classList.toggle('ready',!!target);$('.crosshair').classList.toggle('prey',!!prey);report();}
-const foot=(at,side)=>sfx.step({surface:crawler.surface,speed:crawler.speed/5.4,pan:side*.35});
+const scenery=dt=>({dt,camera,reduced:reduced()});
+function foot(at,side){sfx.step({surface:crawler.surface,speed:crawler.speed/5.4,pan:side*.35});if(crawler.surface==='water')world.garden.disturb(at.x,at.z,.45);}
 let frameCount=0,fpsFrames=0,fpsTime=performance.now();
 function frame(now){requestAnimationFrame(frame);const elapsed=now-last,dt=Math.max(0,Math.min(.05,elapsed/1000));last=now;
  // A paused house does not need to be drawn sixty times a second.
  if(state.phase==='paused'&&!stale){sfx.update(dt);return;}stale=false;
  fpsFrames++;if(now-fpsTime>1000){canvas.dataset.fps=String(Math.round(fpsFrames*1000/(now-fpsTime)));fpsFrames=0;fpsTime=now;}demo+=dt;
- if(playing()){state.elapsed+=dt;stepPlayer(dt);if(playing())night.step(dt,demo,state.elapsed,supply);world.update(music.clock(state.elapsed),state.collected.length);placeCamera(dt);legs.update(dt,crawler,{line:crawler.zip?.point||null,onStep:foot});silk.update(dt,demo);hud.update(dt,{...night.hud(),silk:supply.amount});pipeline.sample(elapsed);}
- else if(state.phase==='reunion'||state.phase==='won'){night.idle(dt,demo);world.update(music.clock(state.elapsed+demo-reunionStart),3);silk.update(dt,demo);camera.position.lerp(back.set(9.1,4.55,6.2),Math.min(1,dt*2));camera.up.set(0,1,0);camera.lookAt(10,4.2,7);world.companion.rotation.y=Math.sin(demo*2)*.08;if(state.phase==='reunion'&&demo-reunionStart>3.4)won();}
- else if(state.phase==='intro'){night.idle(dt,demo);world.update(demo,0);camera.position.set(2+Math.sin(demo*.08)*.4,1.25,9.7);camera.lookAt(-1,4.2,-5.3);}
- ambience(dt);fireplace.intensity=65+Math.sin(demo*7)*4;pipeline.render(dt);if(playing()&&++frameCount%3===0)updateHUD();}
+ if(playing()){state.elapsed+=dt;stepPlayer(dt);if(playing())night.step(dt,demo,state.elapsed,supply);world.update(music.clock(state.elapsed),state.collected.length,scenery(dt));placeCamera(dt);legs.update(dt,crawler,{line:crawler.zip?.point||null,onStep:foot});silk.update(dt,demo);hud.update(dt,{...night.hud(),silk:supply.amount});pipeline.sample(elapsed);}
+ else if(state.phase==='reunion'||state.phase==='won'){night.idle(dt,demo);world.update(music.clock(state.elapsed+demo-reunionStart),3,scenery(dt));silk.update(dt,demo);camera.position.lerp(back.set(9.1,4.55,6.2),Math.min(1,dt*2));camera.up.set(0,1,0);camera.lookAt(10,4.2,7);world.companion.rotation.y=Math.sin(demo*2)*.08;if(state.phase==='reunion'&&demo-reunionStart>3.4)won();}
+ else if(state.phase==='intro'){night.idle(dt,demo);world.update(demo,0,scenery(dt));camera.position.set(2+Math.sin(demo*.08)*.4,1.25,9.7);camera.lookAt(-1,4.2,-5.3);}
+ ambience(dt);const {flicker}=world.interior;fireplace.intensity=65*flicker.fire;chandelier.intensity=85*flicker.chandelier;pipeline.render(dt);if(playing()&&++frameCount%3===0)updateHUD();}
 function resize(){FOV=view.fov=baseFov();camera.fov=FOV;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();pipeline.setSize(innerWidth,innerHeight);stale=true;input.reset();}window.addEventListener('resize',resize);
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();$('#error-message').textContent='The graphics connection was lost. Reopen the mansion to continue.';$('#error').hidden=false});
 world.ready.then(async()=>{solids.add(bedSolids(world.bedField()));await pipeline.compile();$('#start').disabled=false;$('#start span:first-child').textContent='Enter the mansion';}).catch(e=>{console.error(e);$('#error-message').textContent='The characters could not load. Reload to try again.';$('#error').hidden=false;});{const best=night.greeting();if(best)$('#tonight').textContent=best;}

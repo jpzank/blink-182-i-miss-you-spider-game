@@ -1,6 +1,6 @@
 // Scoring, nightly records and the share card. Pure on purpose: no DOM, and both
 // storage and dates are passed in, so every rule here is covered by node --test.
-import {CYCLE_SECONDS,formatTime} from './rules.js?v=10';
+import {CYCLE_SECONDS,formatTime} from './rules.js?v=11';
 
 export const POINTS={moth:50,golden:200,airborne:25,thread:200,dodge:40,caught:100,second:5,unseen:300,allMoths:500};
 export const COMBO={window:5,max:5};
