@@ -1,6 +1,8 @@
 # I Miss You — A blink-182 Game
 
-Explore a candlelit mansion **as a spider**, inspired by the atmosphere of blink-182’s *I Miss You* music video. Find three silk threads, cross the gallery and garden, and reach the spider waiting at the window.
+Explore a candlelit mansion **as a spider**, inspired by the atmosphere of blink-182’s *I Miss You* music video. Crawl on walls and ceilings, fly along your own silk, find three threads and reach the spider waiting at the window.
+
+A night lasts as long as the song. Hunt moths in chains, stay out of the Sphynx cat's reach, and see what rank the morning brings. The first house of each day is the same for everyone; every one after it is new and a little harder. Twelve deeds unlock silk in other colours.
 
 **[Play the game](https://blink-182-i-miss-you-spider-game.vercel.app/)** · **[Contribute](CONTRIBUTING.md)** · **[Roadmap](docs/ROADMAP.md)** · **[Asset credits](THIRD_PARTY_NOTICES.md)**
 
@@ -39,34 +41,51 @@ npm run check
 
 | Control | Action |
 | --- | --- |
-| WASD / arrow keys | Move |
-| Drag the scene | Look around |
+| WASD / arrow keys | Crawl, on any surface |
+| Shift | Run (the cat hears it) |
+| Mouse | Look around; drag instead if mouse look is off |
+| Click / F | Shoot silk and fly along it |
+| Space | Jump, or let go of the silk; hold while falling to float |
 | E | Weave a thread, cross, or finish the reunion |
-| Q | Face the next objective |
-| Space | Small jump |
+| Q | Face the next objective and light up the moths |
+| V / N | Show or hide the video / pause or play the music |
 | Esc | Pause / resume |
-| Left joystick on mobile | Move |
-| Drag on the right on mobile | Look around |
+| Touch: left stick | Crawl; push to the edge to run |
+| Touch: drag, tap | Look around; shoot silk at what you tapped |
+| Controller | Sticks to crawl and look, A jump, X or RT silk, Y weave, B sense, LT run, Start pause |
 
-The × in the video panel closes it while music continues. **Show video** reopens the same player. **Pause music** controls the soundtrack separately. The pause menu includes a steady-camera option.
+### Points
 
-The reclining scene is on the right of the entrance, beneath the window. Climb the hanging cover to explore the bed. The Sphynx cat sends you back to your last checkpoint if you get too close.
+A moth is worth 50 and a golden one 200, more in mid-air, multiplied by a chain of up to ×5 while catches are less than five seconds apart. Threads, narrow escapes, an unseen night and the time left on the song add to the total. The time bonus grows with the moths caught and is paid in full from ten on. Records, deeds and settings stay in the browser's local storage; nothing is sent anywhere.
+
+The × in the video panel closes it while music continues. **Show video** reopens the same player. **Pause music** controls the soundtrack separately. The pause menu holds look speed, a steady camera (also used when the system asks for reduced motion), mouse look, sound effects, the deeds and the silk colours.
+
+The reclining scene is on the right of the entrance, beneath the window. Climb the hanging cover to explore the bed. The Sphynx cat wakes to noise and closeness. Stand still when she stares, leap aside when she crouches: she lands where you were. If she gets you, you wake at your last thread.
 
 ## Project map
 
 | Path | Purpose |
 | --- | --- |
-| `dist/game.js` | Camera, movement, input, collisions, UI and game loop |
-| `dist/rules.js` | Objectives, progression and completion rules |
-| `dist/world.js` | Mansion, garden, lights and environment |
-| `dist/spider.js` | Spider geometry and leg motion |
+| `dist/game.js` | Game loop, camera, flow between screens |
+| `dist/rules.js` | Objectives, progression, silk supply and completion rules |
+| `dist/night.js` | One night: moths, cat, score and records together |
+| `dist/score.js`, `dist/deeds.js`, `dist/coach.js` | Points and ranks, deeds and silk colours, one-time hints (pure, tested) |
+| `dist/moths.js`, `dist/cat.js` | What the spider hunts and what hunts the spider |
+| `dist/crawler.js`, `dist/solids.js` | Movement on any surface, over signed distance fields |
+| `dist/legs.js`, `dist/silk.js`, `dist/spider.js` | Planted feet, strands, spider geometry |
+| `dist/input.js`, `dist/hud.js`, `dist/settings.js` | Keyboard, mouse, touch and controller; interface; saved options |
+| `dist/world.js`, `dist/interior.js`, `dist/paintings.js`, `dist/garden.js` | Mansion, fire and window, portraits, garden |
+| `dist/render.js`, `dist/batch.js` | Post-processing with adaptive quality, merging of static geometry |
+| `dist/sfx.js` | Sound effects, synthesised in the browser |
 | `dist/musicians.js` | Band loading and performance animation |
-| `dist/alcove.js` | Bed, reclining figures, Sphynx and walkable textiles |
+| `dist/alcove.js` | Bed, reclining figures and walkable textiles |
 | `dist/music.js` | Official YouTube player and soundtrack clock |
 | `dist/style.css`, `dist/index.html` | English interface and responsive layout |
 | `dist/models/`, `dist/textures/` | Ready-to-use runtime assets |
 | `assets-src/`, `scripts/` | Editable art sources and Blender builders |
-| `tests/` | Progression, music and asset checks |
+| `tests/` | Progression, movement, cat, moths, score, sound, music and asset checks |
+
+Local modules are imported with a `?v=` number. Raise it in every file at once when releasing: two different numbers load the same module twice.
 
 This is a buildless static game. Vercel serves `dist/` and deploys the `main` branch. Pull requests can get preview deployments; changes from forks require owner authorization in Vercel. GitHub validation CI runs checks separately. See [deployment instructions](docs/DEPLOYMENT.md).
 
@@ -84,7 +103,7 @@ These commands overwrite the corresponding generated GLBs and some baked source 
 
 ## Current limits
 
-The mansion is an artistic interpretation of the video set. Faces, anatomy and performances are approximations; animations are short authored loops, not motion capture or exact lip-sync. Close-up fabric, hair and contact poses still need work. Desktop viewport tests do not replace testing on a physical phone. These are good places to contribute.
+The mansion is an artistic interpretation of the video set. Faces, anatomy and performances are approximations; animations are short authored loops, not motion capture or exact lip-sync. Close-up fabric, hair and contact poses still need work. Desktop viewport tests do not replace testing on a physical phone, and frame rates on real graphics cards still need reports: development checks ran on a software renderer. Quality steps down by itself when frames take too long. These are good places to contribute.
 
 ## License and credits
 

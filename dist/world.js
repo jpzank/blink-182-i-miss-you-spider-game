@@ -1,11 +1,11 @@
 import * as T from './vendor/three.module.js';
-import {createSpider} from './spider.js?v=13';
-import {loadMusicians,loadFurniture} from './musicians.js?v=13';
-import {createAlcove} from './alcove.js?v=13';
-import {createGarden} from './garden.js?v=13';
-import {mergeStatic} from './batch.js?v=13';
-import {createInterior} from './interior.js?v=13';
-import {NODES} from './rules.js?v=13';
+import {createSpider} from './spider.js?v=14';
+import {loadMusicians,loadFurniture} from './musicians.js?v=14';
+import {createAlcove} from './alcove.js?v=14';
+import {createGarden} from './garden.js?v=14';
+import {mergeStatic} from './batch.js?v=14';
+import {createInterior} from './interior.js?v=14';
+import {NODES} from './rules.js?v=14';
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 function glowTexture(){const c=document.createElement('canvas');c.width=c.height=64;const a=c.getContext('2d'),g=a.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,243,199,1)');g.addColorStop(.14,'rgba(255,210,131,.8)');g.addColorStop(.45,'rgba(234,158,83,.14)');g.addColorStop(1,'rgba(220,150,90,0)');a.fillStyle=g;a.fillRect(0,0,64,64);return new T.CanvasTexture(c)}
 // Lets the page breathe between two long stretches of building.

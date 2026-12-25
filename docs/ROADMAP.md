@@ -7,15 +7,15 @@ These are contribution directions, not promised release dates. Open an issue wit
 - Improve facial likeness and skin shading without relying on baked directional shadows.
 - Refine hair silhouettes, fabric folds, hands and contact with pillows and instruments.
 - Give the Sphynx more natural anatomy and grooming, with fewer triangles where possible.
-- Improve mansion lighting, contact shadows and materials under the low spider camera.
+- Improve mansion lighting and materials under the low spider camera, and compare the quality steps in `dist/render.js` on real graphics cards.
 - Explore mesh/texture compression and level of detail while measuring loading and rendering on real phones.
 
 ## Gameplay
 
-- Make crawling, jumping and transitions between surfaces feel more natural.
-- Clarify the three-thread route while rewarding exploration of the alcove and garden.
-- Make cat detection and checkpoint feedback more readable and fair.
-- Improve touch-camera control and offer useful sensitivity settings.
+- Tune points, chains and ranks (`dist/score.js`) with people who have not seen the code.
+- Add moth perches, deeds and hints that reward the alcove, the gallery and the far corners of the garden.
+- Play against the cat on later nights and report where she feels unfair.
+- Try touch and controller play on real devices: look speed, button reach, aim help.
 - Test camera comfort and accessibility with people who play the game.
 
 ## Good first contributions

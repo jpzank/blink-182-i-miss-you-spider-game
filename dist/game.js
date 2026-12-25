@@ -1,18 +1,18 @@
 import * as T from './vendor/three.module.js';
 import {RoomEnvironment} from './vendor/addons/environments/RoomEnvironment.js';
-import {makeWorld} from './world.js?v=13';
-import {ClipMusic} from './music.js?v=13';
-import {Solids,mansionSolids,furnitureSolids,bedSolids} from './solids.js?v=13';
-import {Crawler,HEIGHT,SILK_RANGE,ZIP_SPEED} from './crawler.js?v=13';
-import {createLegs} from './legs.js?v=13';
-import {createSilk} from './silk.js?v=13';
-import {createInput} from './input.js?v=13';
-import {createPipeline} from './render.js?v=13';
-import {createHud,showEnding,showDeeds} from './hud.js?v=13';
-import {createNight} from './night.js?v=13';
-import {bindSettings} from './settings.js?v=13';
-import {Sfx} from './sfx.js?v=13';
-import {CYCLE_SECONDS,NODES,HOME,createState,connect,birdBlocking,canFinish,formatTime,createSilkSupply,useSilk,refillSilk} from './rules.js?v=13';
+import {makeWorld} from './world.js?v=14';
+import {ClipMusic} from './music.js?v=14';
+import {Solids,mansionSolids,furnitureSolids,bedSolids} from './solids.js?v=14';
+import {Crawler,HEIGHT,SILK_RANGE,ZIP_SPEED} from './crawler.js?v=14';
+import {createLegs} from './legs.js?v=14';
+import {createSilk} from './silk.js?v=14';
+import {createInput} from './input.js?v=14';
+import {createPipeline} from './render.js?v=14';
+import {createHud,showEnding,showDeeds} from './hud.js?v=14';
+import {createNight} from './night.js?v=14';
+import {bindSettings} from './settings.js?v=14';
+import {Sfx} from './sfx.js?v=14';
+import {CYCLE_SECONDS,NODES,HOME,createState,connect,birdBlocking,canFinish,formatTime,createSilkSupply,useSilk,refillSilk} from './rules.js?v=14';
 const $=s=>document.querySelector(s),canvas=$('#world'),state=createState(),music=new ClipMusic(),sfx=new Sfx(),coarse=matchMedia('(pointer:coarse)').matches;
 const settings={steady:matchMedia('(prefers-reduced-motion:reduce)').matches,effects:true,capture:true,sensitivity:1},reduced=()=>settings.steady,hud=createHud({reduced}),toast=hud.toast;
 
@@ -40,7 +40,7 @@ const view={pitch:.03,dip:0,dipSpeed:0,stride:0,fov:FOV},checkpoint=new T.Vector
 let supply=createSilkSupply(),stale=true,last=performance.now(),demo=0,travel=null,aim=null,line=null,target=null,prey=null,senseUntil=0,reunionStart=0,blackout=null,crow=false,ending=null,slow=0;
 const direction=new T.Vector3(),projected=new T.Vector3(),basis=new T.Matrix4(),pitchTurn=new T.Quaternion(),X=new T.Vector3(1,0,0),back=new T.Vector3(),spinneret=new T.Vector3();
 const current=()=>NODES[state.collected.length],playing=()=>state.phase==='playing';
-const night=createNight({scene,world,solids,crawler,hud,sfx,reduced,
+const night=createNight({scene,world,solids,crawler,hud,sfx,reduced,touch:coarse,
  onReward(strength){if(!reduced())effects.flash=Math.max(effects.flash,strength*.5);navigator.vibrate?.(strength>.9?[12,30,18]:10);},
  // Time holds its breath for the best moments.
  onThrill(seconds){if(!reduced())slow=Math.max(slow,seconds);},onSilk:s=>silk.dye(s.color),

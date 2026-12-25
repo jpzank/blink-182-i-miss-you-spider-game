@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {cycleAt} from './rules.js?v=13';
+import {cycleAt} from './rules.js?v=14';
 
 // The moonlit garden behind the salon: sky, pond, planting, statues, the veiled dancer and the crow.
 // It adds no lights. The moon is an unlit term patched into every material (see moonlit) and its long
