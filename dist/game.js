@@ -1,19 +1,19 @@
 import * as T from './vendor/three.module.js';
 import {RoomEnvironment} from './vendor/addons/environments/RoomEnvironment.js';
-import {makeWorld} from './world.js?v=17';
-import {ClipMusic} from './music.js?v=17';
-import {Solids,mansionSolids,furnitureSolids,bedSolids} from './solids.js?v=17';
-import {Crawler,HEIGHT,SILK_RANGE,ZIP_SPEED} from './crawler.js?v=17';
-import {createLegs} from './legs.js?v=17';
-import {createSilk} from './silk.js?v=17';
-import {createInput} from './input.js?v=17';
-import {createPipeline} from './render.js?v=17';
-import {createHud,showEnding,showDeeds} from './hud.js?v=17';
-import {onProgress} from './progress.js?v=17';
-import {createNight} from './night.js?v=17';
-import {bindSettings} from './settings.js?v=17';
-import {Sfx} from './sfx.js?v=17';
-import {CYCLE_SECONDS,NODES,HOME,createState,connect,birdBlocking,canFinish,formatTime,createSilkSupply,useSilk,refillSilk} from './rules.js?v=17';
+import {makeWorld} from './world.js?v=18';
+import {ClipMusic} from './music.js?v=18';
+import {Solids,mansionSolids,furnitureSolids,bedSolids} from './solids.js?v=18';
+import {Crawler,HEIGHT,SILK_RANGE,ZIP_SPEED} from './crawler.js?v=18';
+import {createLegs} from './legs.js?v=18';
+import {createSilk} from './silk.js?v=18';
+import {createInput} from './input.js?v=18';
+import {createPipeline} from './render.js?v=18';
+import {createHud,showEnding,showDeeds} from './hud.js?v=18';
+import {onProgress} from './progress.js?v=18';
+import {createNight} from './night.js?v=18';
+import {bindSettings} from './settings.js?v=18';
+import {Sfx} from './sfx.js?v=18';
+import {CYCLE_SECONDS,NODES,HOME,createState,connect,birdBlocking,canFinish,formatTime,createSilkSupply,useSilk,refillSilk} from './rules.js?v=18';
 const $=s=>document.querySelector(s),canvas=$('#world'),state=createState(),music=new ClipMusic(),sfx=new Sfx(),coarse=matchMedia('(pointer:coarse)').matches;
 const settings={steady:matchMedia('(prefers-reduced-motion:reduce)').matches,effects:true,capture:true,sensitivity:1},reduced=()=>settings.steady,hud=createHud({reduced}),toast=hud.toast;
 
@@ -85,7 +85,7 @@ function start(){
 // On a short phone the video would sit on the buttons; the song plays on without the picture.
 function clearControls(){if(coarse&&innerHeight<700)music.setPanelVisible(false);}
 clearControls();
-function pause(){if(playing()){setPhase('paused');showDeeds(night.deeds,s=>silk.dye(s.color));$('#resume').focus({preventScroll:true});}}
+function pause(){if(playing()){setPhase('paused');$('#tonight-mood').textContent=night.mood.name?`Night ${night.number}. ${night.mood.name}. ${night.mood.say}`:'';showDeeds(night.deeds,s=>silk.dye(s.color));$('#resume').focus({preventScroll:true});}}
 function resume(){sfx.unlock();setPhase('playing');input.lock();}
 $('#start').onclick=start;$('#restart').onclick=start;$('#again').onclick=start;$('#pause').onclick=pause;$('#resume').onclick=resume;
 $('#sound').onclick=()=>music.toggle();$('#sense').onclick=sense;$('#interact').onclick=interact;

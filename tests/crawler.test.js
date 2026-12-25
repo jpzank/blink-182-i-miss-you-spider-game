@@ -3,6 +3,7 @@ import * as T from '../dist/vendor/three.module.js';
 import {Crawler,HEIGHT} from '../dist/crawler.js';
 import {Solids,mansionSolids,furnitureSolids,bedSolids,fieldFromTriangles} from '../dist/solids.js';
 import {NODES,HOME} from '../dist/rules.js';
+import {MOODS,moodFor} from '../dist/moods.js';
 const house=new Solids([...mansionSolids(),...furnitureSolids(),...bedSolids()]),DT=1/60;
 const still={forward:0,right:0,run:false,jump:false,jumpHeld:false};
 function drive(c,seconds,input=()=>({})){const events=[];for(let t=0;t<seconds;t+=DT)events.push(...c.step(DT,{...still,...input(t)}).map(e=>e.type));return events;}
@@ -24,6 +25,11 @@ test('jumping from the ceiling drops to the floor and turns upright',()=>{
 test('holding jump while falling descends slowly on a dragline',()=>{
  const time=held=>{const c=new Crawler(house);c.teleport(3,9.36,6,0,new T.Vector3(0,-1,0));let t=0;while(t<9){t+=DT;if(c.step(DT,{...still,jump:t<DT*1.5,jumpHeld:held}).some(e=>e.type==='land'))return t;}return t;};
  assert.ok(time(true)>time(false)*2);
+});
+test('a feather night doubles the height of a jump, and the spider still lands',()=>{
+ const top=weight=>{const c=new Crawler(house);c.weight=weight;c.teleport(3,0,6,0);let y=0;const events=drive(c,5,t=>{y=Math.max(y,c.pos.y);return {jump:t<DT,jumpHeld:true};});assert.deepEqual(events,['jump','land']);return y;};
+ const plain=top(1),light=top(moodFor(0,4).gravity);assert.equal(moodFor(0,4).id,'spindle');assert.equal(light,plain);
+ const ratio=top(MOODS.find(m=>m.id==='feather').gravity)/plain;assert.ok(ratio>1.85&&ratio<2.15,`x${ratio}`);
 });
 test('a silk line pulls the spider to the surface it was aimed at',()=>{
  const c=new Crawler(house);c.teleport(0,0,6,0);const hit=c.aim(new T.Vector3(1,.8,.2).normalize());assert.ok(hit);c.shoot(hit);const events=drive(c,2);

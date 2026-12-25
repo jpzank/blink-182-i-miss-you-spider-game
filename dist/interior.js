@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {CELL,SITTERS,random,portraitAtlas,nightTrees,cobwebs,webPoint,sootBricks,marble,charcoal,giltOrnament,lostPrints,printRegion} from './paintings.js?v=17';
+import {CELL,SITTERS,random,portraitAtlas,nightTrees,cobwebs,webPoint,sootBricks,marble,charcoal,giltOrnament,lostPrints,printRegion} from './paintings.js?v=18';
 // The living parts of the hall: flames, fireplace, window, dust, portraits,
 // mirror, cobwebs, silk knots and the small lost things on the floor. No real
 // lights are added here: glows are drawn by shaders that brighten what is
