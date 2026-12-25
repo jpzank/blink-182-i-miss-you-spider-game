@@ -17,3 +17,9 @@ body[data-phase="paused"] #music-panel,body[data-phase="won"] #music-panel{displ
 @media(max-width:700px){.music-heading{display:flex;letter-spacing:.08em;font-size:7px;padding-left:8px}.music-heading>span{max-width:120px}body[data-phase="intro"] h1{font-size:clamp(38px,10.6vw,48px)}}
 @media(max-width:650px){header{gap:10px}.wordmark span{max-width:112px;line-height:1.4}.top-actions{gap:6px}.icon-button{min-width:44px}.top-actions .icon-button span{display:none}}
 @media(max-height:650px) and (min-width:701px){.music-heading{display:flex}}
+
+/* Crosshair: a dot that opens into a ring when silk can reach, with the silk supply underneath. */
+.crosshair{transition:width .15s,height .15s,opacity .15s;box-sizing:border-box}.crosshair.ready{width:16px;height:16px;background:transparent;border:1.5px solid var(--gold);opacity:.95}
+#silk{position:absolute;left:50%;top:24px;transform:translateX(-50%);display:flex;gap:4px}#silk i{width:14px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--paper) calc(var(--fill,1)*100%),rgba(237,226,203,.18) 0);opacity:.8}
+body.captured #world,body.captured{cursor:none}.touch-button{display:none}
+@media(pointer:coarse),(max-width:650px){#look-hint{display:none}.touch-button{position:absolute;right:22px;display:grid;place-items:center;width:74px;height:74px;border-radius:50%;border:1px solid rgba(230,225,204,.4);background:rgba(12,20,19,.42);color:var(--paper);font-size:12px;letter-spacing:.04em;touch-action:none;user-select:none;-webkit-user-select:none}#shoot{bottom:84px;width:86px;height:86px;border-color:var(--gold)}#jump{bottom:182px;right:62px}.touch-button:active{background:var(--gold);color:var(--ink)}}

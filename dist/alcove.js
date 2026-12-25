@@ -2,6 +2,7 @@ import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {RoundedBoxGeometry} from './vendor/addons/geometries/RoundedBoxGeometry.js';
 import {skin,eye} from './skin.js?v=8';
+import {fieldFromTriangles} from './solids.js?v=9';
 import {mergeStatic,cullPosed} from './batch.js?v=9';
 
 // The reclining scene lives beside the salon window, within the existing map.
@@ -76,5 +77,11 @@ export function createAlcove(scene,materials,walkables,flame){
   loader.loadAsync('./models/reclining-women-v6.glb').then(gltf=>{finish(gltf.scene);women.add(gltf.scene);gltf.scene.traverse(o=>{if(o.isMesh)walkables.push(o);});const mixer=new T.AnimationMixer(gltf.scene);gltf.animations.forEach(a=>mixer.clipAction(a).play());mixer.setTime(0);cullPosed(gltf.scene);mixers.push(mixer);}),
   loader.loadAsync('./models/sphynx-v7.glb').then(gltf=>{finish(gltf.scene);sphynx(gltf.scene);gltf.scene.scale.setScalar(1.18);cat.add(gltf.scene);const mixer=new T.AnimationMixer(gltf.scene);gltf.animations.forEach(a=>mixer.clipAction(a).play());mixer.setTime(0);cullPosed(gltf.scene);mixers.push(mixer);})
  ]);
- return {ready,cat,women,update(t){for(const mixer of mixers)mixer.setTime(t);}};
+ // Soft shapes the spider can walk over, seen from above once everything loaded.
+ function bedField(){const soft=[];root.traverse(o=>{if(o.isMesh)soft.push(o);});women.traverse(o=>{if(o.isMesh)soft.push(o);});scene.updateMatrixWorld(true);
+  return fieldFromTriangles(visit=>{const v=new T.Vector3();for(const o of soft){const p=o.geometry.attributes.position,index=o.geometry.index,at=new Float32Array(p.count*3);
+   for(let i=0;i<p.count;i++){o.getVertexPosition(i,v).applyMatrix4(o.matrixWorld).toArray(at,i*3);}
+   for(let i=0,n=index?index.count:p.count;i<n;i+=3){const a=(index?index.getX(i):i)*3,b=(index?index.getX(i+1):i+1)*3,c=(index?index.getX(i+2):i+2)*3;if(Math.max(at[a+1],at[b+1],at[c+1])>2.25)continue;visit(at[a],at[a+1],at[a+2],at[b],at[b+1],at[b+2],at[c],at[c+1],at[c+2]);}}},
+   {x0:4.7,z0:5.95,x1:10.85,z1:10.85,cell:.08});}
+ return {ready,cat,bedField,update(t){for(const mixer of mixers)mixer.setTime(t);}};
 }

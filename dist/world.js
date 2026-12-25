@@ -1,9 +1,9 @@
 import * as T from './vendor/three.module.js';
-import {createSpider,createViewLegs} from './spider.js?v=6';
+import {createSpider} from './spider.js?v=9';
 import {loadMusicians,loadFurniture} from './musicians.js?v=8';
 import {createAlcove} from './alcove.js?v=8';
 import {mergeStatic} from './batch.js?v=9';
-import {NODES,cycleAt,birdBlocking} from './rules.js';
+import {NODES,cycleAt,birdBlocking} from './rules.js?v=9';
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 function texture(kind){const c=document.createElement('canvas');c.width=c.height=512;const a=c.getContext('2d');let seed=39;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
  if(kind==='wood'){a.fillStyle='#45382a';a.fillRect(0,0,512,512);for(let j=0;j<8;j++){a.fillStyle=j%2?'#4b3c2d':'#3f3429';a.fillRect(j*64,0,63,512);for(let i=0;i<150;i++){a.strokeStyle=`rgba(16,12,8,${random()*.15})`;a.beginPath();const x=j*64+random()*62;a.moveTo(x,0);a.bezierCurveTo(x+random()*12,160,x-8,350,x,512);a.stroke()}a.fillStyle='#211b16';a.fillRect(j*64,0,2,512);a.fillRect(j*64,(j%3)*150+20,64,2)}}
@@ -13,7 +13,7 @@ function texture(kind){const c=document.createElement('canvas');c.width=c.height
  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;return t;}
 function glowTexture(){const c=document.createElement('canvas');c.width=c.height=64;const a=c.getContext('2d'),g=a.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,243,199,1)');g.addColorStop(.14,'rgba(255,210,131,.8)');g.addColorStop(.45,'rgba(234,158,83,.14)');g.addColorStop(1,'rgba(220,150,90,0)');a.fillStyle=g;a.fillRect(0,0,64,64);return new T.CanvasTexture(c)}
 export function makeWorld(scene){
- const band=loadMusicians(scene),furniture=loadFurniture(scene);const architecture=new T.Group();scene.add(architecture);const walkables=[],solids=[],flames=[],actors=[];
+ const band=loadMusicians(scene),furniture=loadFurniture(scene);const architecture=new T.Group();scene.add(architecture);const walkables=[],flames=[];
  const mat=(color,roughness=.85,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
  const wood=mat('#5a4130'),dark=mat('#182321'),gold=mat('#8e784f',.43,.7),stone=mat('#6c7265'),cream=mat('#c0bca2'),black=mat('#171e1f'),red=mat('#5b252b'),leaf=mat('#314b3e');
  wood.map=texture('wood');
@@ -81,7 +81,7 @@ export function makeWorld(scene){
  function flame(x,y,z,size=.45){const o=new T.Sprite(flameMaterial);o.position.set(x,y,z);o.scale.set(size,size*1.7,1);scene.add(o);flames.push({o,size,phase:x*3+z});return o}
  function candle(x,y,z,height=.55){cyl(x,y+height/2,z,.075,.085,height,cream);cyl(x,y-.06,z,.18,.22,.12,gold);flame(x,y+height+.08,z,.38)}
  for(let i=0;i<5;i++)flame(10.15,.65+i%2*.18,-1.6+i*.5,.9);
- candle(7,1.59,.1);solids.push({x:7,z:.1,r:1.4},{x:9,z:3,r:1.1},{x:9,z:5,r:1.1});
+ candle(7,1.59,.1);
  // Suspended chandelier with long strands and crystal drops.
  const ring=torus(0,7.8,0,2.2,.08,gold);ring.rotation.x=Math.PI/2;const small=torus(0,8.8,0,1,.06,gold);small.rotation.x=Math.PI/2;link(V(0,8,0),V(0,10,0),.055,gold);
  for(let i=0;i<12;i++){const a=i*Math.PI/6,x=Math.cos(a)*2.2,z=Math.sin(a)*2.2;link(V(x,7.8,z),V(Math.cos(a),8.8,Math.sin(a)),.025,gold);candle(x,7.8,z,.35);link(V(x,7.7,z),V(x,7.15,z),.015,gold);mesh(new T.OctahedronGeometry(.15),cream,x,7.1,z)}
@@ -168,5 +168,5 @@ export function makeWorld(scene){
  // Merge static architecture by material to keep mobile draw calls down.
  mergeStatic(architecture,{keep:new Set(walkables),zone:c=>c.z< -12.3?'garden':c.z< -4.4&&c.y<8.6?'stage':'hall',noCast:zone=>zone!=='stage'});
  scene.updateMatrixWorld(true);
- return {ready:Promise.all([band.ready,furniture,alcove.ready]),walkables,solids,nodes,companion,cat,bird,thread,spider,update(t,collected){const cycle=cycleAt(t);band.update(t);alcove.update(t);companion.userData.animate(t);dancer.rotation.z=Math.sin(t*.7)*.07;dancer.rotation.y=t*.15;dancer.position.y=cycle>58&&cycle<76?-.7+.2*Math.sin(t):.1;dancer.position.x=-3+Math.sin(t*.14)*.8;bird.visible=cycle>195&&cycle<219;bird.rotation.y=Math.sin(t)*.2;if(!birdBlocking(t))bird.position.y=4.8+Math.max(0,cycle-211)*.65;else bird.position.y=4.8;flames.forEach(({o,size,phase})=>{const s=size*(.93+.08*Math.sin(t*6+phase));o.scale.set(s,s*1.7,1)});nodes.forEach((n,i)=>{n.core.rotation.y=t*.6;n.halo.rotation.z=-t*.15;n.g.visible=i>=collected;n.light.material.opacity=i===collected?.55+.25*Math.sin(t*2):.15;});ripples.forEach((r,i)=>{r.scale.setScalar(1+Math.sin(t*.7+i)*.05)});dust.rotation.y=t*.004;},makeLegs:createViewLegs};
+ return {ready:Promise.all([band.ready,furniture,alcove.ready]),bedField:alcove.bedField,nodes,companion,cat,bird,thread,spider,update(t,collected){const cycle=cycleAt(t);band.update(t);alcove.update(t);companion.userData.animate(t);dancer.rotation.z=Math.sin(t*.7)*.07;dancer.rotation.y=t*.15;dancer.position.y=cycle>58&&cycle<76?-.7+.2*Math.sin(t):.1;dancer.position.x=-3+Math.sin(t*.14)*.8;bird.visible=cycle>195&&cycle<219;bird.rotation.y=Math.sin(t)*.2;if(!birdBlocking(t))bird.position.y=4.8+Math.max(0,cycle-211)*.65;else bird.position.y=4.8;flames.forEach(({o,size,phase})=>{const s=size*(.93+.08*Math.sin(t*6+phase));o.scale.set(s,s*1.7,1)});nodes.forEach((n,i)=>{n.core.rotation.y=t*.6;n.halo.rotation.z=-t*.15;n.g.visible=i>=collected;n.light.material.opacity=i===collected?.55+.25*Math.sin(t*2):.15;});ripples.forEach((r,i)=>{r.scale.setScalar(1+Math.sin(t*.7+i)*.05)});dust.rotation.y=t*.004;}};
 }
