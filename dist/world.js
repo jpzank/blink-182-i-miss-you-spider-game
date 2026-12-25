@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.js';
 import {createSpider,createViewLegs} from './spider.js?v=6';
 import {loadMusicians,loadFurniture} from './musicians.js?v=8';
 import {createAlcove} from './alcove.js?v=8';
-import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
+import {mergeStatic} from './batch.js?v=9';
 import {NODES,cycleAt,birdBlocking} from './rules.js';
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 function texture(kind){const c=document.createElement('canvas');c.width=c.height=512;const a=c.getContext('2d');let seed=39;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
@@ -34,8 +34,8 @@ export function makeWorld(scene){
  const silkMat=new T.MeshBasicMaterial({color:'#d4d0bc',transparent:true,opacity:.46,depthWrite:false});
  const mesh=(geo,m,x,y,z,parent=architecture)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);parent.add(o);return o};
  const box=(x,y,z,w,h,d,m,parent)=>mesh(new T.BoxGeometry(w,h,d),m,x,y,z,parent);
- const ball=(x,y,z,r,m,parent,s=[1,1,1])=>{const o=mesh(new T.SphereGeometry(r,24,16),m,x,y,z,parent);o.scale.set(...s);return o};
- const cyl=(x,y,z,rt,rb,h,m,parent)=>mesh(new T.CylinderGeometry(rt,rb,h,20),m,x,y,z,parent);
+ const ball=(x,y,z,r,m,parent,s=[1,1,1])=>{const seg=r<.06?8:r<.16?12:24,o=mesh(new T.SphereGeometry(r,seg,Math.round(seg*.66)),m,x,y,z,parent);o.scale.set(...s);return o};
+ const cyl=(x,y,z,rt,rb,h,m,parent)=>mesh(new T.CylinderGeometry(rt,rb,h,Math.max(rt,rb)<.03?6:Math.max(rt,rb)<.1?10:24),m,x,y,z,parent);
  const link=(a,b,r,m,parent=architecture)=>{const dir=b.clone().sub(a),o=cyl(0,0,0,r,r,dir.length(),m,parent);o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(V(0,1,0),dir.normalize());return o};
  const torus=(x,y,z,r,t,m,parent=architecture)=>mesh(new T.TorusGeometry(r,t,6,32),m,x,y,z,parent);
  function floor(x,y,z,w,d,m){const o=mesh(new T.PlaneGeometry(w,d),m,x,y,z);o.rotation.x=-Math.PI/2;walkables.push(o);return o}
@@ -86,9 +86,9 @@ export function makeWorld(scene){
  const ring=torus(0,7.8,0,2.2,.08,gold);ring.rotation.x=Math.PI/2;const small=torus(0,8.8,0,1,.06,gold);small.rotation.x=Math.PI/2;link(V(0,8,0),V(0,10,0),.055,gold);
  for(let i=0;i<12;i++){const a=i*Math.PI/6,x=Math.cos(a)*2.2,z=Math.sin(a)*2.2;link(V(x,7.8,z),V(Math.cos(a),8.8,Math.sin(a)),.025,gold);candle(x,7.8,z,.35);link(V(x,7.7,z),V(x,7.15,z),.015,gold);mesh(new T.OctahedronGeometry(.15),cream,x,7.1,z)}
  // Cascading crystal chains catch candlelight as the spider moves below.
- const crystal=new T.MeshPhysicalMaterial({color:'#dedbc9',metalness:0,roughness:.12,clearcoat:1,transmission:.7,thickness:.08,ior:1.46});
+ const crystal=new T.MeshStandardMaterial({color:'#fff3d6',metalness:.35,roughness:.08,flatShading:true,envMapIntensity:7,emissive:'#6b4a22',emissiveIntensity:.35}),bead=new T.IcosahedronGeometry(.047,0);
  for(let tier=0;tier<3;tier++){const radius=2.2-tier*.62,yy=7.7+tier*.45;
-  for(let i=0;i<24;i++){const a=i*Math.PI/12,b=(i+1)*Math.PI/12;for(let j=0;j<7;j++){const u=j/6,ang=a+(b-a)*u,cy=yy-Math.sin(u*Math.PI)*.45;ball(Math.cos(ang)*radius,cy,Math.sin(ang)*radius,.047,crystal);}
+  for(let i=0;i<24;i++){const a=i*Math.PI/12,b=(i+1)*Math.PI/12;for(let j=0;j<7;j++){const u=j/6,ang=a+(b-a)*u,cy=yy-Math.sin(u*Math.PI)*.45;mesh(bead,crystal,Math.cos(ang)*radius,cy,Math.sin(ang)*radius);}
    const len=.3+.25*(i%3);link(V(Math.cos(a)*radius,yy,Math.sin(a)*radius),V(Math.cos(a)*radius,yy-len,Math.sin(a)*radius),.007,gold);const drop=mesh(new T.OctahedronGeometry(.09),crystal,Math.cos(a)*radius,yy-len,Math.sin(a)*radius);drop.scale.y=2.2;
   }
  }
@@ -100,7 +100,15 @@ export function makeWorld(scene){
  for(let i=0;i<32;i++){const a=i*Math.PI/16;const rock=ball(-2+Math.cos(a)*4,.1,-21+Math.sin(a)*4,.5,stoneMat);rock.scale.set(1,.5,.8)}
  const ripples=[];for(let i=0;i<5;i++){const r=torus(-2,.08+i*.004,-21,.8+i*.55,.012,new T.MeshBasicMaterial({color:'#7faaa0',transparent:true,opacity:.15}),scene);r.rotation.x=-Math.PI/2;ripples.push(r)}
  let seed=42;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
- function fern(x,z,s=1){const y=.1;for(let i=0;i<7;i++){const ang=i*Math.PI*2/7;const end=V(x+Math.cos(ang)*s,y+.8*s,z+Math.sin(ang)*s);link(V(x,y,z),end,.022,leaf);for(let j=1;j<6;j++){const f=j/6,p=V(x,y,z).lerp(end,f);for(let side of [-1,1]){const o=ball(p.x+Math.sin(ang)*side*.2*s*(1-f),p.y,p.z-Math.cos(ang)*side*.2*s*(1-f),.15,leaf);o.scale.set(.4,.22,1.6);o.rotation.y=ang+side*.5}}}}
+ // Fern fronds arch under their own weight; each leaflet is a folded blade.
+ const fernMat=mat('#3a5a40',.8);fernMat.side=T.DoubleSide;
+ const frond=(()=>{const pos=[],idx=[],N=15,at=f=>V(0,.95*Math.sin(f*1.9)*.75,f*1.05-.12*f*f);
+  const quad=(a,b,c,d)=>{const k=pos.length/3;pos.push(...a,...b,...c,...d);idx.push(k,k+1,k+2,k,k+2,k+3);};
+  for(let i=0;i<10;i++){const a=at(i/10),b=at((i+1)/10),w=.011*(1-i/11);quad(V(-w,a.y,a.z),V(w,a.y,a.z),V(w*.85,b.y,b.z),V(-w*.85,b.y,b.z));}
+  for(let i=1;i<=N;i++){const f=i/(N+.6),p=at(f),q=at(Math.min(1,f+.05)),along=q.sub(p).normalize(),len=.34*Math.sin(Math.PI*Math.min(1,f*.86+.14))**.8;
+   for(const side of [-1,1]){const out=V(side,-.12,0).addScaledVector(along,.45).normalize(),mid=p.clone().addScaledVector(out,len*.42),tip=p.clone().addScaledVector(out,len);tip.y-=len*.22;const w=along.clone().multiplyScalar(.036);quad(p,mid.clone().sub(w),tip,mid.clone().add(w).add(V(0,.012,0)));}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;})();
+ function fern(x,z,s=1){for(let i=0;i<9;i++){const o=mesh(frond,fernMat,x,.02,z);o.rotation.set(-.25+rand()*.3,i*Math.PI*2/9+rand()*.5,0,'YXZ');o.scale.setScalar(s*(.95+rand()*.45));}}
  for(let i=0;i<24;i++){const side=i%2?-1:1;fern(side*(8.8+rand()*2),-13-rand()*13,.6+rand()*.8)}
  // Branching silhouettes and curved leaves replace the sphere trees.
  const leafMats=['#263d30','#3c5140','#526347'].map(c=>{const m=mat(c);m.side=T.DoubleSide;return m;});
@@ -119,7 +127,9 @@ export function makeWorld(scene){
  // Small domestic detail: books, glass and floor fibres.
  for(let i=0;i<8;i++){const o=box(5.4+i*.12,.12,5,.09,.24,.4,i%2?red:wood);o.rotation.z=.15*i}
  for(let i=0;i<90;i++){const x=(rand()-.5)*10,z=rand()*9+1;link(V(x,.03,z),V(x+.03,.035+rand()*.025,z+.05),.002,i%2?wood:gold)}
- function instruments(x,z,role){const varnish=new T.MeshPhysicalMaterial({color:'#552912',map:wood.map,roughness:.64,clearcoat:.18,clearcoatRoughness:.5});const chrome=new T.MeshStandardMaterial({color:'#9b9d91',metalness:.85,roughness:.3});const drumSkin=new T.MeshStandardMaterial({color:'#b6ad95',roughness:.96});const g=new T.Group();scene.add(g);g.position.set(x,.42,z);
+ const varnish=new T.MeshPhysicalMaterial({color:'#552912',map:wood.map,roughness:.64,clearcoat:.18,clearcoatRoughness:.5});const chrome=new T.MeshStandardMaterial({color:'#9b9d91',metalness:.85,roughness:.3});const drumSkin=new T.MeshStandardMaterial({color:'#b6ad95',roughness:.96});
+ const bandProps=new T.Group();scene.add(bandProps);
+ function instruments(x,z,role){const g=new T.Group();bandProps.add(g);g.position.set(x,.42,z);
  function instrument(cx,cy,cz,scale){const outline=new T.Shape();outline.moveTo(0,1.1);outline.bezierCurveTo(-.6,1.15,-.67,.65,-.34,.36);outline.bezierCurveTo(-.25,.2,-.5,.05,-.61,-.2);outline.bezierCurveTo(-1,-1.1,1,-1.1,.61,-.2);outline.bezierCurveTo(.5,.05,.25,.2,.34,.36);outline.bezierCurveTo(.67,.65,.6,1.15,0,1.1);const geo=new T.ExtrudeGeometry(outline,{depth:.2,bevelEnabled:true,bevelSize:.055,bevelThickness:.04,bevelSegments:3,steps:1,curveSegments:20});const inst=mesh(geo,varnish,cx,cy,cz,g);inst.scale.setScalar(scale);return inst;}
  if(role==='guitar'){
  const guitar=new T.Group();g.add(guitar);guitar.position.set(0,1.9,.4);guitar.rotation.z=-1.27;
@@ -141,7 +151,7 @@ export function makeWorld(scene){
  if(role==='drummer'){const drum=cyl(0,.75,1,.8,.8,.7,wood,g);drum.rotation.x=Math.PI/2;const skin=cyl(0,.75,1.37,.76,.76,.035,drumSkin,g);skin.rotation.x=Math.PI/2;for(let s of [-1,1]){cyl(s*1.05,1.7,.7,.45,.45,.45,wood,g);cyl(s*1.05,1.94,.7,.44,.44,.025,drumSkin,g);cyl(s*1.4,1.3,.8,.025,.025,2.6,gold,g);const profile=[new T.Vector2(0,.07),new T.Vector2(.12,.07),new T.Vector2(.2,.01),new T.Vector2(.62,-.03),new T.Vector2(.65,-.035)];mesh(new T.LatheGeometry(profile,40),gold,s*1.4,2.6,.8,g);for(let a=0;a<3;a++){const k=a*Math.PI*2/3;link(V(s*1.4,.15,.8),V(s*1.4+Math.cos(k)*.45,.025,.8+Math.sin(k)*.45),.02,chrome,g);}if(s===1){cyl(0,.7,0,.035,.035,1.4,chrome,g);cyl(0,1.4,0,.4,.4,.16,black,g)}}}
  else{cyl(.2,1.5,1.15,.025,.025,3,gold,g);const mic=ball(.2,3.32,1.15,.115,chrome,g,[.72,1.65,1]);for(let i=0;i<7;i++){const ring=torus(.2,3.19+i*.04,1.15,.091,.009,black,g);ring.rotation.x=Math.PI/2;}for(let a=0;a<3;a++){const k=a*Math.PI*2/3;link(V(.2,.18,1.15),V(.2+Math.cos(k)*.4,.015,1.15+Math.sin(k)*.4),.02,chrome,g);}}return g}
  for(let i=0;i<10;i++){const a=i*Math.PI/5;link(V(Math.cos(a)*.77,1.17+Math.sin(a)*.77,-7.55),V(Math.cos(a)*.77,1.17+Math.sin(a)*.77,-6.75),.016,gold);};
- instruments(-2.8,-6.6,'bass');instruments(2.4,-6.1,'guitar');instruments(0,-8.1,'drummer');
+ instruments(-2.8,-6.6,'bass');instruments(2.4,-6.1,'guitar');instruments(0,-8.1,'drummer');mergeStatic(bandProps);
  const dancer=new T.Group();scene.add(dancer);dancer.position.set(-3,.1,-21);const dress=new T.CylinderGeometry(.28,.85,2.5,40,20),dp=dress.attributes.position;for(let i=0;i<dp.count;i++){const a=Math.atan2(dp.getZ(i),dp.getX(i)),f=(1.25-dp.getY(i))/2.5,fold=1+Math.sin(a*12)*.075*f;dp.setX(i,dp.getX(i)*fold);dp.setZ(i,dp.getZ(i)*fold);}dress.computeVertexNormals();mesh(dress,cream,0,1.25,0,dancer);ball(0,2.85,0,.3,stone,dancer);for(let s of [-1,1])link(V(0,2.3,0),V(s*.85,2,0),.08,cream,dancer);
  const alcove=createAlcove(scene,{wood,red,gold,cream},walkables,flame),cat=alcove.cat;
  const bird=new T.Group();scene.add(bird);bird.position.set(10.3,4.8,6);ball(0,0,0,.42,black,bird,[.7,1,1.25]);ball(0,.55,.25,.25,black,bird);const beak=mesh(new T.ConeGeometry(.13,.42,5),black,0,.54,.6,bird);beak.rotation.x=Math.PI/2;for(let s of [-1,1]){const wing=ball(s*.25,.03,-.1,.4,black,bird,[.25,1,1.6]);wing.rotation.z=s*.2;link(V(s*.15,-.25,0),V(s*.15,-.65,.1),.025,black,bird)}
@@ -156,8 +166,7 @@ export function makeWorld(scene){
  // Dust motes in warm light and a low moonlit haze outside.
  const dustGeo=new T.BufferGeometry(),dustPos=[];for(let i=0;i<230;i++)dustPos.push((rand()-.5)*22,rand()*9,(rand()-.5)*24);dustGeo.setAttribute('position',new T.Float32BufferAttribute(dustPos,3));const dust=new T.Points(dustGeo,new T.PointsMaterial({color:'#cbb789',size:.025,transparent:true,opacity:.43,depthWrite:false}));scene.add(dust);
  // Merge static architecture by material to keep mobile draw calls down.
- architecture.updateMatrixWorld(true);const batches=new Map();architecture.traverse(o=>{if(!o.isMesh||walkables.includes(o))return;const geo=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()).applyMatrix4(o.matrixWorld);if(!batches.has(o.material))batches.set(o.material,[]);batches.get(o.material).push(geo)});
- const keep=new Set(walkables);const remove=[];architecture.traverse(o=>{if(o.isMesh&&!keep.has(o))remove.push(o)});remove.forEach(o=>o.removeFromParent());for(const [material,geos] of batches){const merged=mergeGeometries(geos,false);if(merged)scene.add(new T.Mesh(merged,material));geos.forEach(g=>g.dispose())}
+ mergeStatic(architecture,{keep:new Set(walkables),zone:c=>c.z< -12.3?'garden':c.z< -4.4&&c.y<8.6?'stage':'hall',noCast:zone=>zone!=='stage'});
  scene.updateMatrixWorld(true);
  return {ready:Promise.all([band.ready,furniture,alcove.ready]),walkables,solids,nodes,companion,cat,bird,thread,spider,update(t,collected){const cycle=cycleAt(t);band.update(t);alcove.update(t);companion.userData.animate(t);dancer.rotation.z=Math.sin(t*.7)*.07;dancer.rotation.y=t*.15;dancer.position.y=cycle>58&&cycle<76?-.7+.2*Math.sin(t):.1;dancer.position.x=-3+Math.sin(t*.14)*.8;bird.visible=cycle>195&&cycle<219;bird.rotation.y=Math.sin(t)*.2;if(!birdBlocking(t))bird.position.y=4.8+Math.max(0,cycle-211)*.65;else bird.position.y=4.8;flames.forEach(({o,size,phase})=>{const s=size*(.93+.08*Math.sin(t*6+phase));o.scale.set(s,s*1.7,1)});nodes.forEach((n,i)=>{n.core.rotation.y=t*.6;n.halo.rotation.z=-t*.15;n.g.visible=i>=collected;n.light.material.opacity=i===collected?.55+.25*Math.sin(t*2):.15;});ripples.forEach((r,i)=>{r.scale.setScalar(1+Math.sin(t*.7+i)*.05)});dust.rotation.y=t*.004;},makeLegs:createViewLegs};
 }

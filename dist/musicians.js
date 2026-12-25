@@ -1,6 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {skin,eye,hairCards} from './skin.js?v=8';
+import {cullPosed} from './batch.js?v=9';
 // Strand cards share one neutral texture; each musician's hair colour is applied here.
 const HAIR={'Mark Hoppus hair':'#3a3330','Tom DeLonge hair':'#3d3330','Travis Barker hair':'#262322'};
 // Eight-beat performance loops share the video clock. Each singer has an
@@ -35,7 +36,7 @@ export function loadMusicians(scene){
    rig?.traverse(o=>{if(o.isBone&&o.name.startsWith('jaw'))jaw=o;if(o.isBone&&o.name.startsWith('neck01'))neck=o;});
    if(jaw)singers.push({jaw,neck,start,end});
   }
-  scene.add(root);mixer=new T.AnimationMixer(root);gltf.animations.forEach(c=>mixer.clipAction(c).play());return root;
+  scene.add(root);mixer=new T.AnimationMixer(root);gltf.animations.forEach(c=>mixer.clipAction(c).play());mixer.setTime(0);cullPosed(root);return root;
  });
  return {ready,update(t){if(!mixer)return;mixer.setTime(t*1.0083333);const cycle=((t%229)+229)%229;
   for(const {jaw,neck,start,end} of singers){const active=cycle>start&&cycle<end;

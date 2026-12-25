@@ -4,14 +4,14 @@ import {RenderPass} from './vendor/addons/postprocessing/RenderPass.js';
 import {SSAOPass} from './vendor/addons/postprocessing/SSAOPass.js';
 import {OutputPass} from './vendor/addons/postprocessing/OutputPass.js';
 import {RoomEnvironment} from './vendor/addons/environments/RoomEnvironment.js';
-import {makeWorld} from './world.js?v=8';
+import {makeWorld} from './world.js?v=9';
 import {Ambience} from './audio.js?v=7';
 import {ClipMusic} from './music.js?v=7';
 import {NODES,HOME,createState,connect,cycleAt,birdBlocking,canFinish,formatTime,moveClamped} from './rules.js?v=7';
 const $=s=>document.querySelector(s),canvas=$('#world'),state=createState(),audio=new Ambience(),music=new ClipMusic();
 let renderer;
 try{renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});}catch(e){$('#error').hidden=false;$('#intro').hidden=true;throw e}
-renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.4:1.8));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
+renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.4:1.8));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
 const scene=new T.Scene();scene.background=new T.Color('#172524');scene.fog=new T.FogExp2('#172122',.018);
 const camera=new T.PerspectiveCamera(64,innerWidth/innerHeight,.025,85);camera.rotation.order='YXZ';scene.add(camera);const pmrem=new T.PMREMGenerator(renderer);const room=new RoomEnvironment();scene.environment=pmrem.fromScene(room,.04).texture;scene.environmentIntensity=.19;room.dispose();pmrem.dispose();
 const composer=new EffectComposer(renderer);const ssao=new SSAOPass(scene,camera,innerWidth,innerHeight,16);ssao.kernelRadius=.5;ssao.minDistance=.001;ssao.maxDistance=.065;{const hide=ssao._overrideVisibility.bind(ssao);ssao._overrideVisibility=()=>{hide();scene.traverse(o=>{if(o.userData.noSSAO&&o.visible){o.visible=false;ssao._visibilityCache.push(o);}});};}composer.addPass(new RenderPass(scene,camera));composer.addPass(ssao);composer.addPass(new OutputPass());
@@ -21,7 +21,7 @@ const fireplace=new T.PointLight('#ffa05e',65,13,1.5);fireplace.position.set(9,1
 const stageLight=new T.SpotLight('#eedab5',145,30,.88,.5,1.35);stageLight.position.set(-4,7,0);stageLight.target.position.set(0,2,-7);stageLight.castShadow=true;stageLight.shadow.mapSize.set(1024,1024);stageLight.shadow.bias=-.0006;scene.add(stageLight,stageLight.target);
 const rim=new T.PointLight('#bea682',24,11,1.8);rim.position.set(3,4,-9);scene.add(rim);
 const gardenLight=new T.PointLight('#8acbd1',120,26,1.5);gardenLight.position.set(1,7,-22);scene.add(gardenLight);
-const world=makeWorld(scene);const legs=world.makeLegs(camera);legs.visible=false;scene.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.castShadow=!o.material.transparent;}});legs.traverse(o=>{o.castShadow=false;});
+const world=makeWorld(scene);const legs=world.makeLegs(camera);legs.visible=false;scene.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.castShadow=!o.material.transparent&&!o.userData.noCast;}});legs.traverse(o=>{o.castShadow=false;});
 const player={pos:new T.Vector3(-1,0,9),yaw:0,pitch:.07,vy:0};const home=new T.Vector3(...HOME);let checkpoint=player.pos.clone();const keys=new Set();let last=performance.now(),demo=0,travel=null,senseUntil=0,toastTimer=null,cooldown=0,mouseDrag=null,joystick={x:0,y:0,id:null},lookPointer=null,lookLast=null,steady=matchMedia('(prefers-reduced-motion:reduce)').matches;
 $('#steady').checked=steady;let finishedTime=0,aim=null,reunionStart=0;
 function aimAt(target,duration=1){const d=target.clone().sub(player.pos.clone().add(new T.Vector3(0,.4,0)));const yaw=Math.atan2(-d.x,-d.z);const delta=Math.atan2(Math.sin(yaw-player.yaw),Math.cos(yaw-player.yaw));aim={start:state.elapsed,duration,from:player.yaw,delta,pitchFrom:player.pitch,pitchTo:Math.max(-.65,Math.min(.65,Math.atan2(d.y,Math.hypot(d.x,d.z))))};}
