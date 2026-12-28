@@ -24,6 +24,10 @@ Blender uses Z-up; GLB export converts to the game's Y-up coordinates. The recli
 
 Use self-contained GLBs with embedded textures. Preserve working skins, node names, clips and loop durations unless you update the corresponding loader/tests. Bake procedural Blender materials into textures for the browser. Include a normal map when it helps; avoid adding geometry that does not contribute at the actual game camera scale.
 
+## Keep downloads small
+
+Blender embeds many opaque images as PNG. After an export, run `python3 scripts/pack-textures.py dist/models/<file>.glb` (needs Pillow): it turns those into JPEG inside the GLB and leaves geometry, animation and transparent images untouched. The start button counts loading by file size, so update `SIZE` in `dist/progress.js` when a character file changes a lot.
+
 ## Verify a replacement
 
 1. Run `npm test` and `npm run check`.

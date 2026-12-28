@@ -11,4 +11,9 @@ export function cycleAt(elapsed){return ((elapsed%CYCLE_SECONDS)+CYCLE_SECONDS)%
 export function birdBlocking(elapsed){const t=cycleAt(elapsed);return t>=203&&t<211;}
 export function canFinish(state,distance){return state.phase==='playing'&&state.collected.length===3&&distance<2.3;}
 export function formatTime(seconds){const s=Math.max(0,Math.floor(seconds));return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;}
-export function moveClamped(x,z,dx,dz){return {x:Math.max(-11.5,Math.min(11.5,x+dx)),z:Math.max(-27,Math.min(11.5,z+dz))};}
+// Silk is a small, quickly refilling supply: enough to chain a few lines, not
+// enough to never touch the ground. Standing somewhere refills it twice as fast.
+export const SILK_MAX=3;
+export function createSilkSupply(){return {amount:SILK_MAX};}
+export function useSilk(supply){if(supply.amount<1)return false;supply.amount-=1;return true;}
+export function refillSilk(supply,dt,standing,bonus=0){supply.amount=Math.min(SILK_MAX,supply.amount+dt*(standing?.75:.3)+bonus);return supply.amount;}
