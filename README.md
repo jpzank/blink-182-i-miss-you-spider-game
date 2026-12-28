@@ -77,7 +77,8 @@ The reclining scene is on the right of the entrance, beneath the window. Climb t
 | `dist/world.js`, `dist/interior.js`, `dist/paintings.js`, `dist/garden.js` | Mansion, fire and window, portraits, garden |
 | `dist/render.js`, `dist/batch.js` | Post-processing with adaptive quality, merging of static geometry |
 | `dist/sfx.js` | Sound effects, synthesised in the browser |
-| `dist/musicians.js` | Band loading and performance animation |
+| `dist/performance.js`, `dist/anatomy.js` | The band's performance, written for the whole song and posed bone by bone |
+| `dist/musicians.js`, `dist/instruments.js` | Band loading, instruments, drum kit and microphones |
 | `dist/alcove.js` | Bed, reclining figures and walkable textiles |
 | `dist/music.js` | Official YouTube player and soundtrack clock |
 | `dist/style.css`, `dist/index.html` | English interface and responsive layout |
@@ -103,7 +104,7 @@ These commands overwrite the corresponding generated GLBs and some baked source 
 
 ## Current limits
 
-The mansion is an artistic interpretation of the video set. Faces, anatomy and performances are approximations; animations are short authored loops, not motion capture or exact lip-sync. Close-up fabric, hair and contact poses still need work. Desktop viewport tests do not replace testing on a physical phone, and frame rates on real graphics cards still need reports: development checks ran on a software renderer. Quality steps down by itself when frames take too long. These are good places to contribute.
+The mansion is an artistic interpretation of the video set. Faces, anatomy and performances are approximations; the band's playing is generated for the length of the song, not motion capture, a transcription or exact lip-sync, and the other characters use short authored loops. Close-up fabric and hair still need work. Desktop viewport tests do not replace testing on a physical phone, and frame rates on real graphics cards still need reports: development checks ran on a software renderer. Quality steps down by itself when frames take too long. These are good places to contribute.
 
 ## License and credits
 

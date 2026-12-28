@@ -48,3 +48,7 @@ No new image generation was used. `scripts/band-heads.py` derives everything bel
 - `hair-strands.png`, `hair-volume.jpg`, `hair-volume-normal.jpg`, `lashes.png`: procedural strand textures drawn by the builder.
 
 The hairstyles (Mark's short sides with gelled spikes, Tom's side-swept fringe, Travis's mohawk and buzzed sides) follow the earlier reference-frame analysis described above. In this session the video and stills could not be reached, so they were not re-checked frame by frame. Facial identity remains limited by the AI-generated atlas: these are approximations, not scans.
+
+## Costumes, mouths and hair (2026-12-28)
+
+No image generation was used. The builder adds `baked/*-costume-normal.jpg` (procedural folds and weave), `baked/drummer-costume.jpg` (white cotton and black denim over the CC0 MakeHuman occlusion map, without the emblem of the source sheet), teeth and tongue from MakeHuman's helper geometry, and denser strand cards. Hairstyles are the same as before with fuller hairlines.

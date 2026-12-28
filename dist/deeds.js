@@ -44,7 +44,7 @@ export function createDeeds(storage){
    if(c.surface==='water')night.skated+=c.speed*dt;
    return some([award('ceiling',night.under>=20),award('pond',night.skated>=6),
     award('chandelier',c.surface==='stone'&&Math.hypot(x,z)<2.7&&y>7.4&&y<9.2),
-    award('band',c.surface==='cloth'&&Math.abs(x)<4&&z<-5&&z>-8.8&&y>2.9)]);
+    award('band',c.surface==='cloth'&&Math.abs(x)<4&&z<-5&&z>-8.95&&y>2.9)]);
   },
   caught(){night.floating=0;},
   moth({airborne,combo},score){night.floating++;return some([award('flight',airborne),award('chain',combo>=5),award('floorless',night.floating>=5),award('gold',score.golden>=2)]);},

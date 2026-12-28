@@ -1,24 +1,18 @@
 import * as T from './vendor/three.module.js';
-import {createSpider} from './spider.js?v=19';
-import {loadMusicians,loadFurniture} from './musicians.js?v=19';
-import {createAlcove} from './alcove.js?v=19';
-import {createGarden} from './garden.js?v=19';
-import {mergeStatic} from './batch.js?v=19';
-import {createInterior} from './interior.js?v=19';
-import {NODES} from './rules.js?v=19';
+import {createSpider} from './spider.js?v=20';
+import {loadMusicians,loadFurniture} from './musicians.js?v=20';
+import {createInstruments} from './instruments.js?v=20';
+import {createAlcove} from './alcove.js?v=20';
+import {createGarden} from './garden.js?v=20';
+import {mergeStatic} from './batch.js?v=20';
+import {createInterior} from './interior.js?v=20';
+import {NODES} from './rules.js?v=20';
 const V=(x,y,z)=>new T.Vector3(x,y,z);
-// Calf skin that has been played: darker toward the hoop, pale and scuffed where the beater lands.
-function skinTexture(){const c=document.createElement('canvas');c.width=c.height=512;const a=c.getContext('2d');let seed=7;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
- a.fillStyle='#e9e0c8';a.fillRect(0,0,512,512);const edge=a.createRadialGradient(256,256,120,256,256,256);edge.addColorStop(0,'rgba(120,92,54,0)');edge.addColorStop(.8,'rgba(120,92,54,.2)');edge.addColorStop(.95,'rgba(70,48,26,.55)');edge.addColorStop(1,'rgba(40,26,14,.8)');a.fillStyle=edge;a.fillRect(0,0,512,512);
- for(let i=0;i<60;i++){const x=random()*512,y=random()*512,r=20+random()*70,g=a.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${i%2?'112,84,50':'255,250,232'},.09)`);g.addColorStop(1,'rgba(128,100,60,0)');a.fillStyle=g;a.fillRect(0,0,512,512);}
- a.lineCap='round';for(let i=0;i<150;i++){const t=random()*6.283,r=random()**.6*70,x=256+Math.cos(t)*r,y=290+Math.sin(t)*r;a.strokeStyle=`rgba(70,54,36,${.05+random()*.14})`;a.lineWidth=.6+random()*2;a.beginPath();a.moveTo(x,y);a.lineTo(x+(random()-.5)*26,y+(random()-.5)*26);a.stroke();}
- for(let i=0;i<14;i++){let x=random()*512,y=random()*512,t=random()*6.283;a.strokeStyle='rgba(96,70,40,.13)';a.lineWidth=.8;a.beginPath();a.moveTo(x,y);for(let k=0;k<14;k++){t+=(random()-.5)*.7;x+=Math.cos(t)*12;y+=Math.sin(t)*12;a.lineTo(x,y);}a.stroke();}
- const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
 function glowTexture(){const c=document.createElement('canvas');c.width=c.height=64;const a=c.getContext('2d'),g=a.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,243,199,1)');g.addColorStop(.14,'rgba(255,210,131,.8)');g.addColorStop(.45,'rgba(234,158,83,.14)');g.addColorStop(1,'rgba(220,150,90,0)');a.fillStyle=g;a.fillRect(0,0,64,64);return new T.CanvasTexture(c)}
 // Lets the page breathe between two long stretches of building.
 const breathe=()=>new Promise(r=>setTimeout(r));
 export async function makeWorld(scene){
- const band=loadMusicians(scene),furniture=loadFurniture(scene);const architecture=new T.Group();scene.add(architecture);const walkables=[],candles=[],glow=glowTexture();
+ let band;const furniture=loadFurniture(scene);const architecture=new T.Group();scene.add(architecture);const walkables=[],candles=[],glow=glowTexture();
  const mat=(color,roughness=.85,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
  const wood=mat('#5a4130'),dark=mat('#182321'),gold=mat('#8e784f',.43,.7),stone=mat('#6c7265'),cream=mat('#c0bca2'),black=mat('#171e1f'),red=mat('#5b252b');
  const floorMat=mat('#a99e80');
@@ -101,31 +95,7 @@ export async function makeWorld(scene){
  // Small domestic detail: books, glass and floor fibres.
  for(let i=0;i<8;i++){const o=box(5.4+i*.12,.12,5,.09,.24,.4,i%2?red:wood);o.rotation.z=.15*i}
  for(let i=0;i<90;i++){const x=(rand()-.5)*10,z=rand()*9+1;link(V(x,.03,z),V(x+.03,.035+rand()*.025,z+.05),.002,i%2?wood:gold)}
- const varnish=new T.MeshPhysicalMaterial({color:'#552912',map:wood.map,roughness:.64,clearcoat:.18,clearcoatRoughness:.5});const chrome=new T.MeshStandardMaterial({color:'#9b9d91',metalness:.85,roughness:.3});const drumSkin=new T.MeshStandardMaterial({color:'#c9bfa6',map:skinTexture(),roughness:.86});
- const bandProps=new T.Group();scene.add(bandProps);
- function instruments(x,z,role){const g=new T.Group();bandProps.add(g);g.position.set(x,.42,z);
- function instrument(cx,cy,cz,scale){const outline=new T.Shape();outline.moveTo(0,1.1);outline.bezierCurveTo(-.6,1.15,-.67,.65,-.34,.36);outline.bezierCurveTo(-.25,.2,-.5,.05,-.61,-.2);outline.bezierCurveTo(-1,-1.1,1,-1.1,.61,-.2);outline.bezierCurveTo(.5,.05,.25,.2,.34,.36);outline.bezierCurveTo(.67,.65,.6,1.15,0,1.1);const geo=new T.ExtrudeGeometry(outline,{depth:.2,bevelEnabled:true,bevelSize:.055,bevelThickness:.04,bevelSegments:3,steps:1,curveSegments:20});const inst=mesh(geo,varnish,cx,cy,cz,g);inst.scale.setScalar(scale);return inst;}
- if(role==='guitar'){
- const guitar=new T.Group();g.add(guitar);guitar.position.set(0,1.9,.4);guitar.rotation.z=-1.27;
- const lacquer=new T.MeshPhysicalMaterial({color:'#151914',roughness:.42,clearcoat:.3,clearcoatRoughness:.42});
- const outline=new T.Shape();outline.moveTo(0,.52);
- outline.bezierCurveTo(-.14,.43,-.2,.91,-.37,.64);outline.bezierCurveTo(-.60,.43,-.25,.12,-.34,-.06);
- outline.bezierCurveTo(-.82,-.75,.82,-.75,.34,-.06);outline.bezierCurveTo(.25,.12,.60,.43,.37,.64);outline.bezierCurveTo(.2,.91,.14,.43,0,.52);
- mesh(new T.ExtrudeGeometry(outline,{depth:.16,bevelEnabled:true,bevelSize:.022,bevelThickness:.02,bevelSegments:3,curveSegments:24}),lacquer,0,0,0,guitar);
- const binding=new T.CatmullRomCurve3(outline.getPoints(70).map(p=>V(p.x,p.y,.181)),true);mesh(new T.TubeGeometry(binding,160,.008,5,true),cream,0,0,0,guitar);
- box(0,1.18,.17,.115,1.5,.08,wood,guitar);box(0,1.16,.219,.105,1.48,.022,black,guitar);box(0,1.99,.17,.18,.3,.065,lacquer,guitar);
- box(0,-.25,.207,.3,.045,.035,chrome,guitar);box(0,-.36,.207,.25,.035,.035,chrome,guitar);
- for(const y of [.1,.36]){box(0,y,.201,.29,.083,.035,cream,guitar);box(0,y,.224,.25,.058,.021,chrome,guitar);for(let j=0;j<6;j++)ball((j-2.5)*.039,y,.238,.008,black,guitar,[1,1,.3]);}
- for(const side of [-1,1]){const c=new T.CatmullRomCurve3([V(side*.28,.26,.185),V(side*.24,.15,.185),V(side*.33,.03,.185),V(side*.3,-.10,.185)]);mesh(new T.TubeGeometry(c,18,.012,6,false),black,0,0,0,guitar);}
- for(let i=0;i<4;i++){const knob=cyl(.25+(i%2)*.12,-.26-Math.floor(i/2)*.13,.205,.022,.026,.025,cream,guitar);knob.rotation.x=Math.PI/2;}
- for(let j=0;j<15;j++){const yy=.46+j*.087;link(V(-.052,yy,.239),V(.052,yy,.239),.004,chrome,guitar);}
- for(let j=0;j<6;j++){const xx=(j-2.5)*.012;link(V(xx,-.27,.244),V(xx,2.11,.244),.0018,chrome,guitar);const side=j%2?-1:1,yy=1.89+Math.floor(j/2)*.09;link(V(side*.07,yy,.17),V(side*.135,yy,.17),.013,chrome,guitar);ball(side*.14,yy,.17,.025,cream,guitar,[1,1,.65]);}
- }
- if(role==='bass'){box(.65,1.12,.75,.18,.65,.06,black,g);box(.65,1.62,.76,.34,.06,.05,cream,g);for(let j=0;j<4;j++){link(V(.65,4.03+j*.09,.55),V(.85,4.03+j*.09,.55),.014,chrome,g);ball(.86,4.03+j*.09,.55,.04,black,g,[1,.6,1]);}instrument(.65,1.6,.4,1);link(V(.65,.05,.55),V(.65,4.3,.55),.045,gold,g);box(.65,3.3,.65,.12,2.1,.08,black,g);for(let k=0;k<4;k++)link(V(.605+k*.03,.6,.71),V(.605+k*.03,4.25,.71),.003,gold,g);for(let side of [-1,1]){const a=.65+side*.3,curve=new T.CatmullRomCurve3([V(a+side*.045,1.94,.705),V(a-side*.04,1.78,.705),V(a+side*.04,1.56,.705),V(a-side*.04,1.41,.705)]);mesh(new T.TubeGeometry(curve,18,.019,6,false),black,0,0,0,g);ball(a+side*.045,1.94,.706,.035,black,g,[1,1,.1]);ball(a-side*.04,1.41,.706,.034,black,g,[1,1,.1]);}}
- if(role==='drummer'){const drum=cyl(0,.75,1,.8,.8,.7,wood,g);drum.rotation.x=Math.PI/2;const skin=cyl(0,.75,1.37,.76,.76,.035,drumSkin,g);skin.rotation.x=Math.PI/2;for(let s of [-1,1]){cyl(s*1.05,1.7,.7,.45,.45,.45,wood,g);cyl(s*1.05,1.94,.7,.44,.44,.025,drumSkin,g);cyl(s*1.4,1.3,.8,.025,.025,2.6,gold,g);const profile=[new T.Vector2(0,.07),new T.Vector2(.12,.07),new T.Vector2(.2,.01),new T.Vector2(.62,-.03),new T.Vector2(.65,-.035)];mesh(new T.LatheGeometry(profile,40),gold,s*1.4,2.6,.8,g);for(let a=0;a<3;a++){const k=a*Math.PI*2/3;link(V(s*1.4,.15,.8),V(s*1.4+Math.cos(k)*.45,.025,.8+Math.sin(k)*.45),.02,chrome,g);}if(s===1){cyl(0,.7,0,.035,.035,1.4,chrome,g);cyl(0,1.4,0,.4,.4,.16,black,g)}}}
- else{cyl(.2,1.5,1.15,.025,.025,3,gold,g);const mic=ball(.2,3.32,1.15,.115,chrome,g,[.72,1.65,1]);for(let i=0;i<7;i++){const ring=torus(.2,3.19+i*.04,1.15,.091,.009,black,g);ring.rotation.x=Math.PI/2;}for(let a=0;a<3;a++){const k=a*Math.PI*2/3;link(V(.2,.18,1.15),V(.2+Math.cos(k)*.4,.015,1.15+Math.sin(k)*.4),.02,chrome,g);}}return g}
- for(let i=0;i<10;i++){const a=i*Math.PI/5;link(V(Math.cos(a)*.77,1.17+Math.sin(a)*.77,-7.55),V(Math.cos(a)*.77,1.17+Math.sin(a)*.77,-6.75),.016,gold);};
- instruments(-2.8,-6.6,'bass');instruments(2.4,-6.1,'guitar');instruments(0,-8.1,'drummer');mergeStatic(bandProps);await breathe();
+ band=loadMusicians(scene,createInstruments(scene,{wood,black,gold,cream}));await breathe();
  const alcove=createAlcove(scene,{wood,red,gold,cream},walkables,(x,y,z)=>candles.push({x,y:y-.62,z,h:.59})),cat=alcove.cat;
  function spider(x,y,z,size=.2){const g=createSpider(size/.2);g.position.set(x,y,z);scene.add(g);return g;}
  const companion=spider(10,4.02,7,.18);companion.visible=false;
@@ -148,5 +118,5 @@ export async function makeWorld(scene){
  const {x,y,z,r}=garden.pond,solids=[{type:'cylinder',c:[x,y-.2,z],r,half:.2,axis:1,surface:'water'},...garden.colliders.filter(c=>!['wall','railing'].includes(c.kind)).map(c=>({...c,surface:{trunk:'wood',branch:'wood',hedge:'leaf'}[c.kind]||'stone'})),...interior.colliders];
  return {solids,ready:Promise.all([band.ready,furniture,alcove.ready]),bedField:alcove.bedField,nodes,interior,garden,companion,greet,cat,bird:garden.bird,thread,spider,
   // t follows the song and may jump; dt is always the real frame time.
-  update(t,collected,{dt=0,camera,reduced=false}={}){band.update(t,camera);garden.update(t,dt,{camera});alcove.update(t);companion.userData.animate(t);interior.update(t,dt,{cameraPos:camera?.position,collected,reduced});}};
+  update(t,collected,{dt=0,camera,reduced=false}={}){band.update(t,camera,dt);garden.update(t,dt,{camera});alcove.update(t);companion.userData.animate(t);interior.update(t,dt,{cameraPos:camera?.position,collected,reduced});}};
 }

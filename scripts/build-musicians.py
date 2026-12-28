@@ -1,4 +1,5 @@
-"""Build skinned, animated musicians from CC0 MakeHuman anatomy and garments.
+"""Build skinned musicians from CC0 MakeHuman anatomy and garments. They are exported
+in their rest pose: dist/performance.js plays the song on their skeletons at runtime.
 Run: blender -b --python scripts/build-musicians.py
 """
 import bpy, json, math, os, random
@@ -108,9 +109,7 @@ def garment(folder,name,rig,mat):
 exec((ROOT/'scripts/band-details.py').read_text(),globals())
 exec((ROOT/'scripts/band-heads.py').read_text(),globals())
 
-FRAMES=133
-bpy.context.scene.render.fps=30
-for role,position in [('Bassist',(-2.8,6.6,.42)),('Guitarist',(2.4,6.1,.42)),('Drummer',(0,8.1,-.3))]:
+for role,position in [('Bassist',(-2.95,6.5,.42)),('Guitarist',(2.25,5.98,.42)),('Drummer',(.22,8.6,.42))]:
  morphed=member_anatomy(role);S=MEMBERS[role][2]/(top-foot)
  rig=rig_for(role,position);rig['member']=MEMBERS[role][0];rig['reference']='I Miss You official video, 2003 appearance'
  outfit='male_casualsuit04' if role=='Drummer' else 'male_elegantsuit01'
@@ -119,78 +118,10 @@ for role,position in [('Bassist',(-2.8,6.6,.42)),('Guitarist',(2.4,6.1,.42)),('D
  deleted.update(garment(SYSTEM/'clothes/shoes01','shoes01',rig,shoe))
  body=mesh(MEMBERS[role][0]+' skin',morphed,uv,[(g,f) for g,f in faces if g=='body' and not any(i in deleted for i,j in f)],skin,rig,vw)
  skin_for_member(role,body,rig);hair_cards(role,rig,body)
- if role=='Drummer':suspenders(rig,next(o for o in rig.children if o.name.startswith('male_casualsuit04')))
- v,u,f,g=objdata(SRC/'eyes.obj');fit,w,d=proxy(SRC/'eyes.mhclo');eyes_ob=mesh(role+' eyes',fit,u,f,eye,rig,w);layered_eyes(role,rig,eyes_ob);eyelashes(role,rig)
- # Anatomical two-segment arm solve; twist bones follow their limb rigidly.
- def aim_bone(name,head,direction):
-  pb=rig.pose.bones[name];rest=pb.bone
-  rot=(rest.tail_local-rest.head_local).rotation_difference(direction)
-  pb.rotation_mode='QUATERNION'
-  pb.matrix=Matrix.Translation(head) @ rot.to_matrix().to_4x4() @ rest.matrix_local.to_3x3().to_4x4()
-  bpy.context.view_layer.update()
-  pb.keyframe_insert('rotation_quaternion',frame=frame)
-  pb.keyframe_insert('location',frame=frame)
- for frame in range(1,FRAMES+1):
-  bpy.context.scene.frame_set(frame)
-  for side,sgn in [('L',1),('R',-1)]:
-   beat=(frame-1)/(FRAMES-1)*8;t=beat*math.tau;up=math.sin(t+(0 if side=='L' else math.pi))
-   if role=='Bassist':target=Vector((.64 if side=='L' else .62,-.62,3.10+.09*math.sin(t/4) if side=='L' else 1.93+.06*up))
-   elif role=='Guitarist':target=Vector((1.14+.045*math.sin(t/4) if side=='L' else .15+.055*up,-.65,2.31 if side=='L' else 1.97+.16*up))
-   else:target=Vector((1.02 if side=='L' else -.78,-.83 if side=='L' else -1.16,(3.02 if side=='L' else 2.72)+.22*(.5+.5*up)))
-   names=[p+side for p in ['upperarm01.','upperarm02.','lowerarm01.','lowerarm02.']]
-   bones=[rig.data.bones[n] for n in names];lengths=[b.length for b in bones]
-   shoulder=bones[0].head_local.copy();u=(target-shoulder).normalized()
-   l1=sum(lengths[:2]);l2=sum(lengths[2:]);d=min((target-shoulder).length,l1+l2-.005)
-   target=shoulder+u*d
-   pole=Vector((sgn*1.5,-.1,2.4))-shoulder;v=(pole-u*pole.dot(u)).normalized()
-   a=(l1*l1-l2*l2+d*d)/(2*d);h=math.sqrt(max(.0001,l1*l1-a*a));elbow=shoulder+u*a+v*h
-   upper=(elbow-shoulder).normalized();lower=(target-elbow).normalized()
-   heads=[shoulder,shoulder+upper*lengths[0],elbow,elbow+lower*lengths[2]]
-   for n,head,dr in zip(names,heads,[upper,upper,lower,lower]):aim_bone(n,head,dr)
-   if role=='Drummer':handdir=Vector((sgn*.1,-.65,-.38))
-   elif role=='Guitarist':handdir=Vector((-.08 if side=='L' else .1,-.15,-.24))
-   else:handdir=Vector((.04 if side=='L' else -.03,-.18,-.24 if side=='L' else -.10))
-   aim_bone('wrist.'+side,target,handdir)
- if role=='Drummer':
-  for side,sgn in [('L',1),('R',-1)]:
-   for n in ['upperleg02.','lowerleg02.']:
-    p=rig.pose.bones[n+side];p.lock_ik_x=p.lock_ik_y=p.lock_ik_z=True
-   pb=rig.pose.bones['lowerleg02.'+side];ik=pb.constraints.new('IK');ik.chain_count=4
-   target=bpy.data.objects.new('Drummer foot '+side,None);bpy.context.collection.objects.link(target);target.location=Vector(position)+Vector((sgn*.35,-.85,.65));ik.target=target
-   pole=bpy.data.objects.new('Drummer knee '+side,None);bpy.context.collection.objects.link(pole);pole.location=Vector(position)+Vector((sgn*.5,-2,1.7));ik.pole_target=pole
- for pbone in rig.pose.bones:
-  if pbone.name.startswith('finger'):
-   # Curl around the palm-facing anatomical axis, independent of bone roll.
-   direction=pbone.bone.tail_local-pbone.bone.head_local
-   axis=direction.cross(Vector((0,-1,0))).normalized()
-   local_axis=pbone.bone.matrix_local.to_3x3().inverted()@axis
-   from mathutils import Quaternion
-   pbone.rotation_mode='QUATERNION';pbone.rotation_quaternion=Quaternion(local_axis,.85 if role=='Guitarist' else .65);pbone.keyframe_insert('rotation_quaternion',frame=1)
- for frame in range(1,FRAMES+1):
-  # A small independent finger stroke, while the fretting hand holds its grip.
-  t=(frame-1)/(FRAMES-1)*math.tau
-  if role=='Bassist':
-   for name in ['finger2-1.R','finger2-2.R']:
-    finger=rig.pose.bones.get(name)
-    if finger:
-     d=finger.bone.tail_local-finger.bone.head_local;axis=finger.bone.matrix_local.to_3x3().inverted()@d.cross(Vector((0,-1,0))).normalized();finger.rotation_quaternion=Quaternion(axis,.6+.16*math.sin(t*8));finger.keyframe_insert('rotation_quaternion',frame=frame)
-  spine=rig.pose.bones['spine03'];spine.rotation_mode='XYZ';spine.rotation_euler[2]=math.sin(t)*(.012 if role=='Drummer' else .009);spine.keyframe_insert('rotation_euler',frame=frame)
-  t=(frame-1)/(FRAMES-1)*math.tau;pb=rig.pose.bones['head'];pb.rotation_mode='XYZ';pb.rotation_euler[0]=(.19 if role=='Drummer' else -.03)+math.sin(t*4)*(.06 if role=='Drummer' else .025);pb.rotation_euler[2]=math.sin(t)*(.055 if role=='Bassist' else .075);pb.keyframe_insert('rotation_euler',frame=frame)
- bpy.ops.object.select_all(action='DESELECT');rig.select_set(True);bpy.context.view_layer.objects.active=rig;bpy.ops.object.mode_set(mode='POSE');bpy.ops.pose.select_all(action='SELECT');bpy.ops.nla.bake(frame_start=1,frame_end=FRAMES,only_selected=False,visual_keying=True,clear_constraints=True,use_current_action=True,bake_types={'POSE'});bpy.ops.object.mode_set(mode='OBJECT');rig.animation_data.action.name=MEMBERS[role][0]+' performance';rig.select_set(False)
- if role=='Drummer':
-  bpy.context.scene.frame_set(1);bpy.context.view_layer.update()
-  stickmat=material('Maple drumsticks',color=(.46,.29,.12,1),rough=.72)
-  for side,sgn in [('L',1),('R',-1)]:
-   wrist=rig.pose.bones['wrist.'+side];direction=Vector((sgn*.45,-.65,-.4)).normalized()
-   grip=rig.matrix_world@wrist.tail
-   bpy.ops.mesh.primitive_cone_add(vertices=12,radius1=.013,radius2=.007,depth=.75,location=grip+direction*.2)
-   stick=bpy.context.object;stick.name='Drumstick '+side;stick.rotation_euler=direction.to_track_quat('Z','Y').to_euler();stick.data.materials.append(stickmat)
-   bpy.context.view_layer.update();world=stick.matrix_world.copy();stick.parent=rig;stick.parent_type='BONE';stick.parent_bone='wrist.'+side;stick.matrix_world=world
-
+ costume=next(o for o in rig.children if o.name.startswith(outfit));cloth_folds(role,costume,rig)
+ if role=='Drummer':tuck_under(body,costume);suspenders(rig,costume)
+ v,u,f,g=objdata(SRC/'eyes.obj');fit,w,d=proxy(SRC/'eyes.mhclo');eyes_ob=mesh(role+' eyes',fit,u,f,eye,rig,w);layered_eyes(role,rig,eyes_ob);eyelashes(role,rig);mouth_parts(role,rig)
 # Inspectable source and an efficient GLB with real anatomical geometry/skin.
-for ob in list(bpy.data.objects):
- if ob.type=='EMPTY':bpy.data.objects.remove(ob,do_unlink=True)
-bpy.context.scene.frame_set(1);bpy.context.scene.render.fps=30
 bpy.context.scene.render.filepath='//'
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'assets-src/musicians.blend'))
 # Keep the editable scene portable: project-relative image paths, packed pixels.
@@ -198,5 +129,5 @@ bpy.ops.file.make_paths_relative();bpy.ops.file.pack_all()
 for im in bpy.data.images:
  for pf in im.packed_files:pf.filepath=im.filepath # packing records absolute source paths
 bpy.ops.wm.save_mainfile()
-bpy.ops.export_scene.gltf(filepath=str(ROOT/'dist/models/musicians-v6.glb'),export_format='GLB',export_animations=True,export_force_sampling=True,export_nla_strips=False,export_image_format='AUTO',export_yup=True)
+bpy.ops.export_scene.gltf(filepath=str(ROOT/'dist/models/musicians-v7.glb'),export_format='GLB',export_animations=False,export_image_format='AUTO',export_yup=True)
 print('MUSICIANS_READY',S,top-foot)
