@@ -1,6 +1,6 @@
 """Shrink the images inside a GLB: opaque PNGs become JPEGs, geometry stays as it is.
 
-    python3 scripts/pack-textures.py dist/models/musicians-v6.glb [more.glb ...]
+    python3 scripts/pack-textures.py dist/models/musicians-v7.glb [more.glb ...]
 
 Run it after a Blender export (needs Pillow). Images with real transparency, tiny
 images and anything a JPEG would not make at least a third smaller are left alone.

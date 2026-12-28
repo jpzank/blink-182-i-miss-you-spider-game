@@ -8,5 +8,5 @@ test('loading only ever moves forward and ends at one',()=>{
 });
 test('the weights still match the files',()=>{
  const size=f=>statSync(new URL(`../dist/models/${f}.glb`,import.meta.url)).size;
- for(const [f,mb] of [['musicians-v6',10.1],['reclining-women-v6',5.9],['sphynx-v7',2.4]])assert.ok(Math.abs(size(f)/1e6-mb)<mb*.15,`${f}: ${size(f)}`);
+ for(const [f,mb] of [['musicians-v7',11.5],['reclining-women-v6',5.9],['sphynx-v7',2.4]])assert.ok(Math.abs(size(f)/1e6-mb)<mb*.15,`${f}: ${size(f)}`);
 });

@@ -5,7 +5,8 @@ These are contribution directions, not promised release dates. Open an issue wit
 ## Graphics
 
 - Improve facial likeness and skin shading without relying on baked directional shadows.
-- Refine hair silhouettes, fabric folds, hands and contact with pillows and instruments.
+- Refine hair silhouettes, fabric that moves with the body, and contact with pillows.
+- Arrange the band's parts in `dist/performance.js` closer to the record, by ear.
 - Give the Sphynx more natural anatomy and grooming, with fewer triangles where possible.
 - Improve mansion lighting and materials under the low spider camera, and compare the quality steps in `dist/render.js` on real graphics cards.
 - Explore mesh/texture compression and level of detail while measuring loading and rendering on real phones.

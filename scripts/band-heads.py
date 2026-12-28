@@ -8,7 +8,7 @@ texture, so each head gets its own UV set and baked maps instead:
 * Face island: face and temples wrapped cylindrically around the skull axis,
   so the facial atlas keeps more than its source resolution without overlaps.
 * Rest of the head (crown, nape, ears, hidden folds): Smart UV Project islands.
-* Albedo (2048 px JPEG), roughness (512 px) and tangent normal (1024 px)
+* Albedo (1536 px JPEG), roughness (512 px) and tangent normal (1024 px)
   are baked from Blender shader trees; all relief is procedural.
 """
 import bmesh
@@ -210,12 +210,12 @@ def bake_head(role,ob,rig,m,color,F):
  hairdots=_math(nt,'LESS_THAN',_voronoi(nt,1700,'F1',1),.5)
  if role=='Drummer':
   skin=_mix(nt,_noise(nt,90,5,.6),(.40,.31,.27,1),(.48,.37,.32,1))
-  buzz=_mix(nt,_math(nt,'ADD',.42,_math(nt,'MULTIPLY',hairdots,.5)),skin,(hc[0]*1.3,hc[1]*1.3,hc[2]*1.4,1))
+  buzz=_mix(nt,_math(nt,'ADD',.58,_math(nt,'MULTIPLY',hairdots,.22)),skin,(hc[0]*1.3,hc[1]*1.3,hc[2]*1.4,1))
   col=_mix(nt,scalp,col,buzz)
  else:
   base=_mix(nt,_math(nt,'MULTIPLY',hairdots,.5),(hc[0]*1.6,hc[1]*1.6,hc[2]*1.6,1),(hc[0]*.8,hc[1]*.8,hc[2]*.8,1))
   col=_mix(nt,scalp,col,base)
- col=_mix(nt,cavity,col,(.16,.075,.065,1))
+ col=_mix(nt,cavity,col,(.045,.014,.012,1)) # the mouth is dark behind the teeth
  em=next(n for n in nt.nodes if n.type=='EMISSION');links.new(col,em.inputs['Color'])
  me=ob.data;me.uv_layers.active=me.uv_layers['HeadUV']
  img=bake_image(member+' face albedo',HEAD_SIZE,None);run_bake(ob,img,'EMIT',8)
@@ -404,7 +404,7 @@ def crest(X,Z,D,hm):
  point and thins out toward the forehead, and fades out at the nape."""
  front=smooth(1.84,2.35,Z) if D>-.9 else 1.0
  w=.05+.19*front;prof=max(0,1-(abs(X)/w)**2)
- return .36*prof*front*smooth(.3,.9,hm)*(.8+.2*math.sin(Z*19+X*9))
+ return .20*prof*front*smooth(.3,.9,hm)*(.8+.2*math.sin(Z*19+X*9))
 
 def hair_shell(role,rig,body,F):
  """Hair mass grown from the scalp itself, so skin never shows between locks.
@@ -441,7 +441,7 @@ def hair_shell(role,rig,body,F):
  bm.normal_update()
  # Travis's crest is narrow and sharply curved, so it gets a denser grid:
  # its rounded profile and its outline against the scalp stay smooth.
- bmesh.ops.subdivide_edges(bm,edges=bm.edges[:],cuts=3 if role=='Drummer' else 1,use_grid_fill=True,smooth=1.0)
+ bmesh.ops.subdivide_edges(bm,edges=bm.edges[:],cuts=3 if role=='Drummer' else 2 if role=='Bassist' else 1,use_grid_fill=True,smooth=1.0)
  bm.normal_update()
  rng=random.Random({'Bassist':4,'Guitarist':5,'Drummer':6}[role])
  # Clump centres for Mark's spikes, scattered over the top of the head.
@@ -456,7 +456,7 @@ def hair_shell(role,rig,body,F):
    for c,amp,rad in clumps:
     d=(v.co-c).length
     if d<rad*2.2:spike=max(spike,amp*max(0,1-d/(rad*2.2))**1.6)
-   disp=n*du*t+(n*.75+up*.45+fwd*.35*smooth(-.8,.1,D)).normalized()*du*.42*spike
+   disp=n*du*t+(n*.75+up*.45+fwd*.35*smooth(-.8,.1,D)).normalized()*du*.15*spike
    disp+=n*du*.018*math.sin(math.atan2(X,D+.9)*31+Z*5)
   elif role=='Guitarist':
    t=.07+.16*top*smooth(1.3,2.3,Z)+.05*smooth(-.3,-1.2,D)
@@ -491,7 +491,7 @@ def _scalp_surface(body,F,role):
  samples=[]
  for p in polys:
   X,Z,D=head_coords(p.center,F)
-  if hairline(role,X,Z,D)>.6:samples.append((p.center.copy(),p.normal.copy(),p.area,X,Z,D))
+  if hairline(role,X,Z,D)>.22:samples.append((p.center.copy(),p.normal.copy(),p.area,X,Z,D))
  return bvh,samples
 
 def _ribbon(verts,faces,uvs,points,side,width,u0,u1,taper=.55):
@@ -505,24 +505,44 @@ def hair_cards(role,rig,body):
  """Hair volume plus narrow strand cards that break up the silhouette."""
  F=head_frame(body,rig);hair_shell(role,rig,body,F);bvh,samples=_scalp_surface(body,F,role)
  rng=random.Random({'Bassist':72,'Guitarist':31,'Drummer':18}[role]);du=F['du'];eye=F['eye']
+ edge=samples;samples=[s for s in samples if hairline(role,s[3],s[4],s[5])>.6]
  verts=[];faces=[];uvs=[];weights=[s[2] for s in samples];up=Vector((0,0,1));fwd=Vector((0,-1,0))
+ def scatter(c,n,a):
+  """A root anywhere on the scalp polygon, not only at its centre."""
+  r=math.sqrt(a)*.62;p=bvh.find_nearest(c+Vector((rng.uniform(-r,r),rng.uniform(-r,r),rng.uniform(-r,r))));return p[0],p[1]
  def variant():k=rng.randrange(4);return (k*.25+.01,k*.25+.24)
- def spikes(count,length,width,aim,filt):
-  pool=[s for s in samples if filt(s[3],s[4],s[5])];pw=[s[2] for s in pool]
+ def spikes(count,length,width,aim,filt,lift=-.02,among=None):
+  pool=[s for s in (among or samples) if filt(s[3],s[4],s[5])];pw=[s[2] for s in pool]
   for _ in range(count):
-   c,n,a,X,Z,D=rng.choices(pool,pw)[0]
+   c,n,a,X,Z,D=rng.choices(pool,pw)[0];c,n=scatter(c,n,a)
    L=length(X,Z,D)*rng.uniform(.7,1.25);d=(aim(c,n,X,Z,D)+Vector((rng.uniform(-.3,.3),rng.uniform(-.3,.3),rng.uniform(-.1,.2)))).normalized()
    bend=Vector((rng.uniform(-.25,.25),rng.uniform(-.25,.25),-.15))
-   root=c-n*du*.02;pts=[root+d*L*t+bend*L*.3*t*t for t in [0,.25,.5,.75,1]]
+   root=c+n*du*lift;pts=[root+d*L*t+bend*L*.3*t*t for t in [0,.5,1]]
    s1=d.cross(n if abs(d.dot(n))<.95 else e1x).normalized();s2=d.cross(s1).normalized()
    w=width*rng.uniform(.75,1.3);u0,u1=variant()
    _ribbon(verts,faces,uvs,pts,s1,w,u0,u1,.7);_ribbon(verts,faces,uvs,pts,s2,w,u0,u1,.7)
  e1x=Vector((1,0,0))
+ def locks(count,cards,radius,height,width,aim,filt,loose=.12):
+  """Gelled locks: strands leave the scalp over a small patch and meet in one point."""
+  pool=[s for s in samples if filt(s[3],s[4],s[5])];pw=[s[2] for s in pool];tips=[]
+  for _ in range(count):
+   # Spread the locks out: of a few candidates keep the one farthest from its neighbours.
+   c,n,a,X,Z,D=max([(*scatter(*s[:3]),*s[2:]) for s in rng.choices(pool,pw,k=7)],key=lambda s:min([(s[0]-t).length for t in tips],default=1));tips.append(c)
+   L=height(X,Z,D)*rng.uniform(.72,1.18);d=(aim(c,n,X,Z,D)+Vector((rng.uniform(-.22,.22),rng.uniform(-.22,.22),rng.uniform(-.05,.12)))).normalized();tip=c+d*L
+   for k in range(cards):
+    off=Vector((rng.gauss(0,1),rng.gauss(0,1),rng.gauss(0,1)))*radius*.55;loc,nor,_,_=bvh.find_nearest(c+off);root=loc-nor*du*.02
+    end=tip+Vector((rng.gauss(0,1),rng.gauss(0,1),rng.gauss(0,.8)))*L*loose-d*L*rng.uniform(0,.22);mid=root+(nor*.55+d*.6)*L*.5
+    pts=[root*(1-t)**2+mid*2*t*(1-t)+end*t*t for t in [0,.3,.65,1]]
+    s1=d.cross(off if off.length>1e-5 else e1x).normalized();s2=d.cross(s1).normalized();w=width*rng.uniform(.75,1.3);u0,u1=variant()
+    _ribbon(verts,faces,uvs,pts,s1,w,u0,u1,.72)
+    if k%2:_ribbon(verts,faces,uvs,pts,s2,w,u0,u1,.72)
  if role=='Bassist':
-  # Textured top pushed up and forward into irregular, clumped spikes.
-  spikes(340,lambda X,Z,D:du*(.22+.22*smooth(1.7,2.3,Z)*(1-smooth(.5,.9,abs(X)))),du*.09,
-         lambda c,n,X,Z,D:(n+up*.6+fwd*.45*smooth(-.8,.1,D)).normalized(),lambda X,Z,D:abs(X)<.95 and Z>1.5)
-  spikes(260,lambda X,Z,D:du*.13,du*.08,lambda c,n,X,Z,D:(n*.6+Vector((0,.5,-.6))).normalized(),lambda X,Z,D:abs(X)>.7)
+  # Short gelled hair: a dense front edge pushed up, locks over the top, close sides.
+  locks(34,7,du*.09,lambda X,Z,D:du*.40,du*.085,lambda c,n,X,Z,D:(n*.35+up*.95+fwd*.10).normalized(),lambda X,Z,D:abs(X)<.86 and D>-.55 and hairline(role,X,Z,D)<.995)
+  locks(84,8,du*.13,lambda X,Z,D:du*(.30+.16*smooth(1.7,2.3,Z)*(1-smooth(.5,.9,abs(X)))),du*.10,lambda c,n,X,Z,D:(n*.8+up*.7+fwd*.30*smooth(-.8,.1,D)).normalized(),lambda X,Z,D:abs(X)<.98 and Z>1.55)
+  spikes(820,lambda X,Z,D:du*.21,du*.050,lambda c,n,X,Z,D:(n*.20+Vector((0,.60,-.60))).normalized(),lambda X,Z,D:abs(X)>.62 or D<-1.1,lift=.035)
+  # The hairline itself: fine short hairs that thin out over the shaded scalp.
+  spikes(330,lambda X,Z,D:du*(.10+.12*smooth(.3,.8,hairline(role,X,Z,D))),du*.055,lambda c,n,X,Z,D:(n*.55+up*.75-fwd*.12).normalized(),lambda X,Z,D:hairline(role,X,Z,D)<.93 and D>-1.0 and Z>1.2,among=edge)
  elif role=='Guitarist':
   # Side-swept fringe falling across the forehead toward the viewer's left.
   front=[s for s in samples if abs(s[3])<.8 and s[4]>1.85 and s[5]>-.5]
@@ -535,10 +555,25 @@ def hair_cards(role,rig,body):
    for i in range(6):
     tan=(pts[min(i+1,5)]-pts[max(i-1,0)]).normalized();_,nor,_,_=bvh.find_nearest(pts[i]);sides.append(tan.cross(nor).normalized())
    u0,u1=variant();_ribbon(verts,faces,uvs,pts,sides,du*rng.uniform(.16,.26),u0,u1,.6)
-  spikes(420,lambda X,Z,D:du*.42,du*.12,lambda c,n,X,Z,D:(n*.55+fwd*.6+Vector((-.4,0,0))).normalized(),lambda X,Z,D:abs(X)<.7 and Z>1.8)
+  # The rest is combed forward and to the same side, lying on the volume beneath.
+  cap=[s for s in samples if s[4]>1.35 or s[5]<-1.0]
+  for k in range(300):
+   c,n,a,X,Z,D=rng.choices(cap,[s[2] for s in cap])[0];L=du*rng.uniform(.6,1.05);p=scatter(c,n,a)[0];pts=[];sides=[];loft=rng.uniform(.015,.055)
+   d=(fwd*(.8 if D>-1.2 else .1)+Vector((-.45,0,-.15 if D>-1.2 else -.9))+Vector((rng.uniform(-.2,.2),0,rng.uniform(-.15,.15)))).normalized()
+   for i in range(6):
+    t=i/5;loc,nor,_,_=bvh.find_nearest(p);x,z,q=head_coords(loc,F);body_=.07+.16*(1-smooth(.5,.95,abs(x)))*smooth(1.3,2.3,z)+.05*smooth(-.3,-1.2,q)
+    pts.append(loc+nor*du*(body_+loft*math.sin(math.pi*min(1,t*1.15+.08))));d=(d-nor*d.dot(nor)).normalized();sides.append(d.cross(nor).normalized());p=loc+d*L/5
+   u0,u1=variant();_ribbon(verts,faces,uvs,pts,sides,du*rng.uniform(.13,.22),u0,u1,.6)
+  spikes(60,lambda X,Z,D:du*.30,du*.06,lambda c,n,X,Z,D:(n*.35+fwd*.6+Vector((-.4,0,0))).normalized(),lambda X,Z,D:abs(X)<.8 and Z>1.8,lift=.16)
+  # Short strands close the edge over the temples and ears.
+  spikes(200,lambda X,Z,D:du*.24,du*.07,lambda c,n,X,Z,D:(n*.12+Vector((0,.35,-.8))).normalized(),lambda X,Z,D:abs(X)>.72 and D>-1.3,lift=.05,among=edge)
  else:
-  # Short spiked mohawk strip from the hairline over the crown.
-  spikes(240,lambda X,Z,D:du*(.12+.38*(smooth(1.84,2.35,Z) if D>-.9 else 1)),du*.08,lambda c,n,X,Z,D:(n+up*.2-fwd*.2).normalized(),lambda X,Z,D:abs(X)<.6*(.05+.19*(smooth(1.84,2.35,Z) if D>-.9 else 1)) and (Z>1.95 or D<-.9))
+  # A mohawk combed up from the hairline over the crown to the nape: locks in a
+  # narrow row fan out along the crest, short at both ends.
+  rise=lambda Z,D:(smooth(1.84,2.30,Z) if D>-.9 else smooth(-.1,1.0,Z)*.75+.25)
+  row=lambda X,Z,D:abs(X)<.55*(.05+.19*(smooth(1.84,2.35,Z) if D>-.9 else 1)) and (Z>1.90 or D<-.9)
+  locks(118,9,du*.085,lambda X,Z,D:du*(.16+.50*rise(Z,D)),du*.075,lambda c,n,X,Z,D:Vector((n.x*.25,n.y,n.z)).normalized()+up*.12,row,loose=.15)
+  spikes(420,lambda X,Z,D:du*(.12+.30*rise(Z,D)),du*.055,lambda c,n,X,Z,D:Vector((n.x*1.1,n.y,n.z)).normalized(),row)
  o=rigid_mesh(MEMBERS[role][0]+' hairstyle',verts,faces,hair_card_material(role),rig)
  layer=o.data.uv_layers.new(name='UVMap')
  for poly in o.data.polygons:
@@ -572,8 +607,29 @@ def eyelashes(role,rig):
  for poly in geo.polygons:
   poly.use_smooth=True
   for li,vi in zip(poly.loop_indices,poly.vertices):layer.data[li].uv=vu[vi]
- vg=ob.vertex_groups.new(name='head');vg.add(list(range(len(geo.vertices))),1,'REPLACE')
+ # MakeHuman's own weights: upper and lower lashes close with their lids.
+ for i in ids:
+  for n,w in vw.get(i,{'head':1}).items():(ob.vertex_groups.get(n) or ob.vertex_groups.new(name=n)).add([lookup[i]],w,'REPLACE')
  mod=ob.modifiers.new('Follow performer','ARMATURE');mod.object=rig
+ return ob
+
+def mouth_parts(role,rig):
+ """Teeth and tongue from MakeHuman's helper geometry; the lower row moves with the jaw."""
+ enamel=material('Band teeth',color=(.62,.56,.46,1),rough=.38);flesh=material('Band tongue',color=(.30,.085,.075,1),rough=.55)
+ sel=[(0 if 'teeth' in g else 1,f) for g,f in faces if g in ['helper-upper-teeth','helper-lower-teeth','helper-tongue']]
+ ids=sorted({i for _,f in sel for i,j in f});lookup={a:k for k,a in enumerate(ids)}
+ geo=bpy.data.meshes.new(MEMBERS[role][0]+' mouth');kind={i:g for g,f in faces if g in ['helper-upper-teeth','helper-lower-teeth','helper-tongue'] for i,j in f};du=head_frame(None,rig)['du']
+ # The neutral helpers stand a little too far forward and too high for a mouth that opens to sing.
+ settle={'helper-upper-teeth':(.62,.012,-.115),'helper-lower-teeth':(.58,.075,-.095),'helper-tongue':(.80,.085,-.085)}
+ def seat(i):
+  p=conv(morphed[i]);w,back,up=settle[kind[i]];return Vector((p[0]*w,p[1]+back*du,p[2]+up*du))
+ geo.from_pydata([seat(i) for i in ids],[],[[lookup[i] for i,j in f] for _,f in sel]);geo.update()
+ ob=bpy.data.objects.new(MEMBERS[role][0]+' mouth',geo);bpy.context.collection.objects.link(ob);ob.parent=rig;geo.materials.append(enamel);geo.materials.append(flesh)
+ for poly,(k,_) in zip(geo.polygons,sel):poly.material_index=k;poly.use_smooth=True
+ for i in ids:
+  for n,w in vw.get(i,{'head':1}).items():
+   if n in rig.data.bones:(ob.vertex_groups.get(n) or ob.vertex_groups.new(name=n)).add([lookup[i]],w,'REPLACE')
+ mod=ob.modifiers.new('Performance rig','ARMATURE');mod.object=rig
  return ob
 
 def layered_eyes(role,rig,proxy):

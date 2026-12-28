@@ -4,6 +4,7 @@ Executed in the build-musicians.py context. Generated facial albedo is baked
 into the body's native UVs and, via band-heads.py, into a dedicated head UV;
 nothing is projected at runtime.
 """
+import numpy as np
 LIK=ROOT/'assets-src/band-likeness'
 LANDMARKS=json.load(open(LIK/'landmarks.json'))
 MEMBERS={'Bassist':('Mark Hoppus',0,3.9),'Guitarist':('Tom DeLonge',1,4.06),'Drummer':('Travis Barker',2,3.74)}
@@ -113,9 +114,8 @@ def style_garment(role,ob):
   path=LIK/'baked'/f'{role.lower()}-costume.jpg';baked=save_jpeg(baked,path,90)
   ob.data.materials.clear();ob.data.materials.append(material(MEMBERS[role][0]+' suit',path,rough=.91));ob.select_set(False)
  elif ob.name.startswith('male_casualsuit'):
-  tee=material('Travis white T-shirt',color=(.82,.80,.74,1),rough=.96);pants=material('Travis black trousers',color=(.018,.023,.022,1),rough=.93)
-  ob.data.materials.clear();ob.data.materials.append(tee);ob.data.materials.append(pants)
-  for p in ob.data.polygons:p.material_index=0 if p.center.z>1.8 else 1
+  # One worn cotton-and-denim sheet: MakeHuman's occlusion and cloth detail under our colours.
+  ob.data.materials.clear();ob.data.materials.append(material('Travis T-shirt and trousers',casual_albedo(),rough=.94))
 
 def rigid_mesh(name,verts,faces,mat,rig,bone='head'):
  geo=bpy.data.meshes.new(name);geo.from_pydata(verts,[],faces);geo.update();o=bpy.data.objects.new(name,geo);bpy.context.collection.objects.link(o);o.parent=rig;o.data.materials.append(mat)
@@ -123,19 +123,98 @@ def rigid_mesh(name,verts,faces,mat,rig,bone='head'):
  for p in geo.polygons:p.use_smooth=True
  return o
 
-def suspenders(rig,body):
- blackstrap=material('Travis suspenders',color=(.012,.015,.015,1),rough=.86)
- # Follow the tee's actual front surface, with separate upper/lower spine weights.
- verts=[];polys=[];weights_out=[]
+def casual_albedo():
+ """White T-shirt and black trousers painted over MakeHuman's own occlusion and weave."""
+ folder=SYSTEM/'clothes/male_casualsuit04';path=LIK/'baked'/'drummer-costume.jpg'
+ def load(name,size=1024):
+  im=bpy.data.images.load(str(folder/name),check_existing=False);im.scale(size,size);a=np.empty(size*size*4,np.float32);im.pixels.foreach_get(a);bpy.data.images.remove(im);return a.reshape(size,size,4)[:,:,:3]
+ dif=load('male_casualsuit04_diffuse.png');ao=load('male_casualsuit04_ao.png').mean(2);lum=dif.mean(2);n=lum.shape[0];v=(np.arange(n)[:,None]+.5)/n
+ blur=lambda a,k:sum(np.roll(np.roll(a,i,0),j,1) for i in range(-k,k+1) for j in range(-k,k+1))/(2*k+1)**2
+ weave=lum-blur(lum,3);weave[(v[:,0]>.74)&(v[:,0]<.93),int(n*.47):int(n*.65)]=0 # plain cotton where the source sheet has a printed emblem
+ shirt=v>.60 # the shirt fills the top of the sheet, the trousers the rest
+ tee=np.array([.86,.845,.80])*(1-.55*(1-ao))[...,None]*(1+np.clip(weave,-.05,.05)*.35)[...,None]
+ # Collar, sleeve and hem seams come from the source sheet's trim, as a faint shadow.
+ trim=(dif[:,:,0]>dif[:,:,2]+.12)|((dif[:,:,2]>dif[:,:,0]+.38)&(dif[:,:,0]<.12));trim[(v[:,0]>.74)&(v[:,0]<.93),int(n*.47):int(n*.65)]=False;tee*=(1-.07*blur(trim.astype(np.float32),2))[...,None]
+ denim=np.clip(.030+.085*(lum-.35),.012,.075)[...,None]*np.array([.92,1,1.02])*(1-.5*(1-ao))[...,None]
+ out=np.where(shirt[...,None],tee,denim);img=bpy.data.images.new('Travis Barker costume',width=n,height=n,alpha=False)
+ img.pixels.foreach_set(np.concatenate([np.clip(out,0,1),np.ones((n,n,1))],2).astype(np.float32).ravel());save_jpeg(img,path,90);return path
+
+def cloth_folds(role,ob,rig,size=1024):
+ """Bake soft folds into a tangent normal map: rings where elbows, knees and ankles
+ bend, pulls from the armpits and the crotch, slack cloth at the waist."""
+ me=ob.data;mask=me.color_attributes.new(name='Folds',type='FLOAT_COLOR',domain='CORNER');b=rig.data.bones
+ near=lambda p,c,r:math.exp(-((p-c).length/r)**2)
+ joints=[(b['lowerarm01.'+s].head_local,.24) for s in 'LR']+[(b['lowerleg01.'+s].head_local,.30) for s in 'LR']
+ ankles=[(b['foot.'+s].head_local+Vector((0,0,.22)),.30) for s in 'LR'];pits=[(b['upperarm02.'+s].head_local+Vector((0,0,-.22)),.26) for s in 'LR'];hips=[(b['upperleg02.'+s].head_local,.28) for s in 'LR'];waist=b['spine04'].head_local
+ for poly in me.polygons:
+  for li in poly.loop_indices:
+   p=me.vertices[me.loops[li].vertex_index].co
+   mask.data[li].color=(clamp(sum(near(p,c,r) for c,r in joints)),clamp(sum(near(p,c,r) for c,r in ankles)),clamp(sum(near(p,c,r) for c,r in pits+hips)),clamp(math.exp(-((p.z-waist.z)/.32)**2)))
+ m=bpy.data.materials.new(MEMBERS[role][0]+' fold bake');m.use_nodes=True;nt=m.node_tree;links=nt.links;bend,ankle,pull,slack=_attr(nt,'Folds')
+ def noise(scale,stretch,detail=2,distortion=.6):
+  tc=nt.nodes.new('ShaderNodeTexCoord');mp=nt.nodes.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=stretch;links.new(tc.outputs['Object'],mp.inputs['Vector'])
+  n=nt.nodes.new('ShaderNodeTexNoise');n.inputs['Scale'].default_value=scale;n.inputs['Detail'].default_value=detail;n.inputs['Distortion'].default_value=distortion;links.new(mp.outputs[0],n.inputs['Vector']);return n.outputs['Fac']
+ ridge=lambda f:_math(nt,'SUBTRACT',1,_math(nt,'ABSOLUTE',_math(nt,'MULTIPLY',_math(nt,'SUBTRACT',f,.5),3.2)),True)
+ rings=ridge(noise(3.0,(.8,.8,2.6)));tight=ridge(noise(3.6,(.7,.7,3.4)));drape=ridge(noise(2.2,(1.9,1.9,.75),2,1.2));broad=noise(2.4,(1,1,.8),1,.4);weave=noise(120,(1,1,1),2,0)
+ h=_math(nt,'MULTIPLY',rings,_math(nt,'MULTIPLY',bend,.95));h=_math(nt,'ADD',h,_math(nt,'MULTIPLY',tight,_math(nt,'MULTIPLY',ankle,1.0)));h=_math(nt,'ADD',h,_math(nt,'MULTIPLY',drape,_math(nt,'ADD',_math(nt,'MULTIPLY',pull,.75),_math(nt,'MULTIPLY',slack,.42 if role=='Drummer' else .20))))
+ h=_math(nt,'ADD',h,_math(nt,'MULTIPLY',broad,.40));h=_math(nt,'ADD',h,_math(nt,'MULTIPLY',weave,.012))
+ bs=nt.nodes.get('Principled BSDF');bp=nt.nodes.new('ShaderNodeBump');bp.inputs['Strength'].default_value=1;bp.inputs['Distance'].default_value=.030;links.new(h,bp.inputs['Height']);links.new(bp.outputs['Normal'],bs.inputs['Normal'])
+ keep=ob.data.materials[0];ob.data.materials.clear();ob.data.materials.append(m);me.uv_layers.active=me.uv_layers['UVMap']
+ img=bake_image(MEMBERS[role][0]+' folds',size);img.colorspace_settings.name='Non-Color';run_bake(ob,img,'NORMAL',8);img=save_jpeg(img,LIK/'baked'/f'{role.lower()}-costume-normal.jpg',90);img.colorspace_settings.name='Non-Color'
+ ob.data.materials.clear();ob.data.materials.append(keep);me.color_attributes.remove(me.color_attributes['Folds']);bpy.data.materials.remove(m)
+ nt=keep.node_tree;t=nt.nodes.new('ShaderNodeTexImage');t.image=img;nm=nt.nodes.new('ShaderNodeNormalMap');nt.links.new(t.outputs['Color'],nm.inputs['Color']);nt.links.new(nm.outputs['Normal'],nt.nodes.get('Principled BSDF').inputs['Normal'])
+
+def tuck_under(body,garment):
+ """Sink the body a little below a garment, so bent joints never push skin through cloth."""
+ from mathutils.kdtree import KDTree
+ me=garment.data;bvh=BVHTree.FromPolygons([v.co for v in me.vertices],[tuple(p.vertices) for p in me.polygons]);uses={}
+ for p in me.polygons:
+  for k in p.edge_keys:uses[k]=uses.get(k,0)+1
+ rim=[i for k,n in uses.items() if n==1 for i in k];kd=KDTree(len(rim))
+ for i,v in enumerate(rim):kd.insert(me.vertices[v].co,i)
+ kd.balance()
+ for v in body.data.vertices:
+  loc,nor,_,dist=bvh.find_nearest(v.co,.14)
+  if loc is None:continue
+  inside=smooth(.0,.09,kd.find(loc)[2]);gap=(loc-v.co).dot(nor)
+  if gap<.035 and inside>0:v.co-=nor*(.035-gap)*inside
+
+def suspenders(rig,shirt):
+ """Elastic straps laid on the T-shirt itself: over the shoulders, crossed at the back,
+ weighted like the cotton beneath them so they never float."""
+ band=material('Travis suspenders',color=(.012,.015,.015,1),rough=.86);metal=material('Travis suspender clips',color=(.45,.44,.40,1),rough=.35);metal.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=.9
+ me=shirt.data;polys=[tuple(p.vertices) for p in me.polygons];bvh=BVHTree.FromPolygons([v.co for v in me.vertices],polys);names={g.index:g.name for g in shirt.vertex_groups}
+ verts=[];tris=[];weights_out=[];kinds=[]
+ def lay(p,lift):
+  loc,nor,i,_=bvh.find_nearest(p);w={};total=0
+  for k in polys[i]:
+   f=1/max(1e-4,(me.vertices[k].co-loc).length);total+=f
+   for g in me.vertices[k].groups:w[names[g.group]]=w.get(names[g.group],0)+g.weight*f
+  verts.append(loc+nor*lift);weights_out.append({n:x/total for n,x in w.items() if x/total>.01});return len(verts)-1
+ n=56;centre=Vector((0,.04,2.72))
  for sign in [-1,1]:
+  line=[]
+  for j in range(n+1):
+   t=j/n
+   # Up the front, over the shoulder in a fan, then diagonally across the back.
+   if t<.34:u=t/.34;z=1.98+(2.72-1.98)*u;d=Vector((0,-1,0));o=Vector((sign*(.325-.055*u),0,z))
+   elif t<.62:u=(t-.34)/.28*math.pi;d=Vector((0,-math.cos(u),math.sin(u)));o=Vector((sign*(.27-.03*math.sin(u)),centre.y*math.sin(u),2.72))
+   else:u=(t-.62)/.38;z=2.72-(2.72-1.98)*u;d=Vector((0,1,0));o=Vector((sign*(.27-.55*u),0,z))
+   hit=bvh.ray_cast(o+d*1.5,-d);line.append(hit[0] if hit[0] is not None else o+d*.33)
+  for _ in range(2):line=[line[0]]+[(line[i-1]+line[i]*2+line[i+1])/4 for i in range(1,n)]+[line[-1]]
   start=len(verts)
-  topstrap=max(v.co.z for v in body.data.vertices if abs(v.co.x-sign*.34)<.1)-.028
-  for j in range(17):
-   z=1.82+j/16*(topstrap-1.82);x=sign*(.34+.035*math.sin(j/16*math.pi));target=Vector((x,0,z))
-   nearby=[v.co for v in body.data.vertices if abs(v.co.x-x)<.10 and abs(v.co.z-z)<.11]
-   y=min((v.y for v in nearby),default=-.30)-.025
-   for s in [-1,1]:verts.append(Vector((x+s*.028,y,z)));weights_out.append('spine01' if z>2.55 else 'spine02')
-   if j:polys.append((start+(j-1)*2,start+(j-1)*2+1,start+j*2+1,start+j*2))
- o=rigid_mesh('Travis black suspenders',verts,polys,blackstrap,rig,'spine01');o.vertex_groups.clear()
- for i,n in enumerate(weights_out):
-  vg=o.vertex_groups.get(n) or o.vertex_groups.new(name=n);vg.add([i],1,'REPLACE')
+  for j,p in enumerate(line):
+   tangent=(line[min(n,j+1)]-line[max(0,j-1)]).normalized();nor=bvh.find_nearest(p)[1];side=tangent.cross(nor).normalized()
+   for s,lift in [(-1,.008),(-.86,.020),(.86,.020),(1,.008)]:lay(p+side*s*.034,lift)
+   if j:
+    a=start+(j-1)*4
+    for k in range(3):tris.append((a+k,a+k+1,a+k+5,a+k+4));kinds.append(0)
+  for j in [0,n]: # a clip at each end
+   p=line[j];q=line[1 if j==0 else n-1];t=(q-p).normalized();nor=bvh.find_nearest(p)[1];side=t.cross(nor).normalized()
+   ring=[lay(p+side*x+t*y,l) for l in [.004,.026] for x,y in [(-.042,-.045),(.042,-.045),(.042,.035),(-.042,.035)]]
+   for f in [(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]:tris.append(tuple(ring[i] for i in f));kinds.append(1)
+ o=rigid_mesh('Travis black suspenders',verts,tris,band,rig,'spine01');o.data.materials.append(metal);o.vertex_groups.clear()
+ for poly,k in zip(o.data.polygons,kinds):poly.material_index=k
+ for i,w in enumerate(weights_out):
+  for name,x in w.items():(o.vertex_groups.get(name) or o.vertex_groups.new(name=name)).add([i],x,'REPLACE')
+ bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(o.data);bm.free()
